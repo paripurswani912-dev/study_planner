@@ -26,6 +26,7 @@ class BaseConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": 5},
     }
     JSON_SORT_KEYS = False
 
