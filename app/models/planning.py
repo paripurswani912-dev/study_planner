@@ -135,6 +135,9 @@ class Task(db.Model):
         DateTime(timezone=True), nullable=True
     )
     tags: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -172,6 +175,7 @@ class Task(db.Model):
             "tags": self.tags or [],
             "scheduled_blocks_count": scheduled_blocks_count,
             "is_scheduled": scheduled_blocks_count > 0,
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }
@@ -210,6 +214,9 @@ class DailyPlan(db.Model):
     top_priorities: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     reflection_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     mood_energy: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -233,6 +240,7 @@ class DailyPlan(db.Model):
             "top_priorities": self.top_priorities or [],
             "reflection_notes": self.reflection_notes,
             "mood_energy": self.mood_energy,
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }
@@ -293,6 +301,9 @@ class ScheduleBlock(db.Model):
     start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="planned")
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -330,6 +341,7 @@ class ScheduleBlock(db.Model):
             "end_at": self.end_at.isoformat(),
             "duration_minutes": self.duration_minutes,
             "status": self.status,
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }

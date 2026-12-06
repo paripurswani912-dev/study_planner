@@ -98,6 +98,9 @@ class StudySession(db.Model):
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     focus_rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
@@ -159,6 +162,7 @@ class StudySession(db.Model):
             "ended_at": self.ended_at.isoformat() if self.ended_at else None,
             "notes": self.notes,
             "focus_rating": self.focus_rating,
+            "version": self.version or 1,
             "server_now": ref.isoformat(),
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),

@@ -144,6 +144,9 @@
       if (nameEl) nameEl.textContent = user.display_name || user.username;
       if (metaEl) metaEl.textContent = `${user.daily_study_goal_minutes}m daily goal`;
       startTopnavTimerSync();
+      if (window.StudySync) {
+        window.StudySync.syncNow();
+      }
     });
 
     const logoutBtn = document.getElementById("logout-btn");
@@ -243,6 +246,39 @@
     setInterval(renderPill, 1000);
     setInterval(pollActive, 20000);
   }
+
+  function updateSyncIndicator(status) {
+    const netPill = document.getElementById("network-status-pill");
+    const syncText = document.getElementById("sync-status-text");
+    const syncDot = document.getElementById("sync-status-dot");
+    if (!status) return;
+    if (netPill) {
+      netPill.textContent = status.online ? "Online" : "Offline";
+      netPill.className = status.online ? "pill pill-blue" : "pill pill-blush";
+    }
+    if (syncText) {
+      if (!status.online) {
+        syncText.textContent = status.pendingCount
+          ? `Offline • ${status.pendingCount} queued`
+          : "Offline • Cached Mode";
+      } else if (status.pendingCount > 0) {
+        syncText.textContent = `Syncing ${status.pendingCount} change(s)...`;
+      } else if (status.conflictCount > 0) {
+        syncText.textContent = `${status.conflictCount} sync conflict(s)`;
+      } else {
+        syncText.textContent = "PostgreSQL Synced";
+      }
+    }
+    if (syncDot) {
+      syncDot.style.backgroundColor = !status.online
+        ? "var(--color-powder-blush)"
+        : status.conflictCount > 0
+        ? "var(--color-powder-petal)"
+        : "var(--color-powder-blue)";
+    }
+  }
+
+  window.addEventListener("study-sync-status", (e) => updateSyncIndicator(e.detail));
 
   document.addEventListener("DOMContentLoaded", () => {
     initAuthForms();

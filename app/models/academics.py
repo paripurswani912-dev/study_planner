@@ -164,6 +164,9 @@ class Subject(db.Model):
     metadata_json: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict
     )
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -225,6 +228,7 @@ class Subject(db.Model):
             "target_hours": _to_float(self.target_hours),
             "status": self.status,
             "metadata": self.metadata_json or {},
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }
@@ -307,6 +311,15 @@ class Topic(db.Model):
         Integer, nullable=False, default=0
     )
 
+    # Optional SM-2 Helper Metadata (nullable, never mandatory)
+    ease_factor: Mapped[Decimal | None] = mapped_column(
+        Numeric(4, 2), nullable=True
+    )
+    interval_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -350,6 +363,9 @@ class Topic(db.Model):
             "is_weak": self.is_weak,
             "practice_accuracy_pct": _to_float(self.practice_accuracy_pct),
             "practice_attempts_count": self.practice_attempts_count,
+            "ease_factor": _to_float(self.ease_factor),
+            "interval_days": self.interval_days,
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }
@@ -401,6 +417,9 @@ class Assessment(db.Model):
     metadata_json: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict
     )
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -431,6 +450,7 @@ class Assessment(db.Model):
             "status": self.status,
             "analysis_notes": self.analysis_notes,
             "metadata": self.metadata_json or {},
+            "version": self.version or 1,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }

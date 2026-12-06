@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 import uuid
 from datetime import date, timedelta
 
@@ -21,6 +22,7 @@ from app.services.academics import (
     parse_uuid,
 )
 from app.services.history_export import export_sessions_pdf, export_sessions_txt
+from app.services.sm2 import compute_sm2
 from app.services.timeutils import (
     get_user_zone,
     local_day_bounds_utc,
@@ -636,10 +638,35 @@ def get_revision_queue():
     )
 
 
+@tracking_bp.post("/revisions/sm2-preview")
+@require_auth
+def sm2_preview():
+    """Optional SM-2 interval preview for a topic without mutating database state."""
+    user_id = g.current_user.id
+    data = request.get_json(silent=True) or {}
+    try:
+        topic_id = parse_uuid(data.get("topic_id"), "topic_id")
+        topic = Topic.query.filter_by(id=topic_id, user_id=user_id, deleted_at=None).first()
+        if not topic:
+            return jsonify({"error": "Topic not found."}), 404
+        quality = parse_int(data.get("quality", 4), "quality", min_value=0, max_value=5)
+        today_local = user_today(get_user_zone(g.current_user), utc_now())
+        preview = compute_sm2(
+            quality=quality if quality is not None else 4,
+            current_ef=float(topic.ease_factor) if topic.ease_factor is not None else None,
+            current_interval=topic.interval_days,
+            revision_count=topic.revision_count or 0,
+            today_local=today_local,
+        )
+    except ValueError as exc:
+        return _bad_request(str(exc))
+    return jsonify({"preview": preview}), 200
+
+
 @tracking_bp.post("/revisions/log")
 @require_auth
 def log_revision():
-    """Record a manual revision event and apply user-selected next revision date & confidence."""
+    """Record a manual revision event (with optional SM-2 interval helper)."""
     user_id = g.current_user.id
     data = request.get_json(silent=True) or {}
 
@@ -667,6 +694,26 @@ def log_revision():
         next_rev_date = parse_iso_date(
             data.get("next_revision_date_set"), "next_revision_date_set"
         )
+        use_sm2 = bool(data.get("use_sm2", False))
+        sm2_result = None
+        if use_sm2:
+            quality = parse_int(
+                data.get("quality", confidence_after if confidence_after is not None else 4),
+                "quality",
+                min_value=0,
+                max_value=5,
+            )
+            today_local = user_today(get_user_zone(g.current_user), utc_now())
+            sm2_result = compute_sm2(
+                quality=quality if quality is not None else 4,
+                current_ef=float(topic.ease_factor) if topic.ease_factor is not None else None,
+                current_interval=topic.interval_days,
+                revision_count=topic.revision_count or 0,
+                today_local=today_local,
+            )
+            if next_rev_date is None:
+                next_rev_date = date.fromisoformat(sm2_result["suggested_next_date"])
+
         rev_status = data.get("revision_status")
         if rev_status is not None:
             rev_status = str(rev_status).strip()
@@ -694,6 +741,9 @@ def log_revision():
     topic.last_revised_at = now
     topic.revision_status = rev_status
     topic.next_revision_date = next_rev_date
+    if sm2_result is not None:
+        topic.ease_factor = Decimal(str(sm2_result["ease_factor"]))
+        topic.interval_days = sm2_result["interval_days"]
     if confidence_after is not None:
         topic.confidence_level = confidence_after
     if "is_weak" in data:

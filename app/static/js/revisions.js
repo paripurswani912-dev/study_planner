@@ -20,6 +20,7 @@
 
   let activeQueue = "due_today";
   let payload = null;
+  let usedSm2Helper = false;
 
   function esc(val) {
     if (val === null || val === undefined) return "";
@@ -61,6 +62,8 @@
   }
 
   function openLogPanel(topic) {
+    usedSm2Helper = false;
+    document.getElementById("sm2-hint").textContent = "";
     document.getElementById("log-rev-topic-id").value = topic.id;
     document.getElementById("log-rev-topic-title").textContent = `${topic.subject_name || ""} — ${topic.title}`;
     document.getElementById("log-rev-confidence").value = String(topic.confidence_level ?? 3);
@@ -194,6 +197,8 @@
 
     document.querySelectorAll(".js-rev-preset").forEach((btn) => {
       btn.addEventListener("click", () => {
+        usedSm2Helper = false;
+        document.getElementById("sm2-hint").textContent = "";
         const dateEl = document.getElementById("log-rev-next-date");
         if (btn.dataset.days === "clear") {
           dateEl.value = "";
@@ -205,21 +210,42 @@
       });
     });
 
+    document.getElementById("suggest-sm2-btn").addEventListener("click", async () => {
+      const topicId = document.getElementById("log-rev-topic-id").value;
+      const quality = Number(document.getElementById("log-rev-confidence").value || 3);
+      try {
+        const res = await apiJson("/api/v1/revisions/sm2-preview", {
+          method: "POST",
+          body: JSON.stringify({ topic_id: topicId, quality }),
+        });
+        const p = res.preview;
+        document.getElementById("log-rev-next-date").value = p.suggested_next_date;
+        document.getElementById("sm2-hint").textContent = `SM-2: ${p.interval_days}d (EF ${p.ease_factor})`;
+        usedSm2Helper = true;
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
     document.getElementById("log-revision-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
         const nextDate = document.getElementById("log-rev-next-date").value || null;
+        const conf = Number(document.getElementById("log-rev-confidence").value);
         await apiJson("/api/v1/revisions/log", {
           method: "POST",
           body: JSON.stringify({
             topic_id: document.getElementById("log-rev-topic-id").value,
             next_revision_date_set: nextDate,
-            confidence_after: Number(document.getElementById("log-rev-confidence").value),
+            confidence_after: conf,
             duration_minutes: Number(document.getElementById("log-rev-duration").value || 25),
             is_weak: document.getElementById("log-rev-weak").checked,
             notes: document.getElementById("log-rev-notes").value.trim() || null,
+            use_sm2: usedSm2Helper,
+            quality: conf,
           }),
         });
+        usedSm2Helper = false;
         logCard.classList.add("hidden");
         await loadQueue();
       } catch (err) {

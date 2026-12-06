@@ -16,11 +16,11 @@
       <div class="sidebar-brand">
         <div class="sidebar-brand-row">
           <span class="brand-title">Study Planner</span>
-          <span class="pill pill-blue">Online</span>
+          <span id="network-status-pill" class="pill pill-blue">Online</span>
         </div>
         <div class="sync-status">
-          <span class="sync-dot"></span>
-          <span>PostgreSQL Central Truth</span>
+          <span id="sync-status-dot" class="sync-dot"></span>
+          <span id="sync-status-text">PostgreSQL Synced</span>
         </div>
       </div>
 
@@ -112,6 +112,7 @@
   </div>
 
   <script src="/static/js/auth.js"></script>
+  <script src="/static/js/offline_sync.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

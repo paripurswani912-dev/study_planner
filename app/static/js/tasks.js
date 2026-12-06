@@ -57,10 +57,31 @@
 
   async function loadTasks() {
     try {
+      if (!navigator.onLine && window.StudySync) {
+        const cached = await window.StudySync.getCachedByType("task");
+        const st = filterStatus.value;
+        const filtered = cached.filter((t) => {
+          if (st === "pending" && !["todo", "in_progress"].includes(t.status)) return false;
+          if (st === "done" && t.status !== "done") return false;
+          if (filterTrack.value && t.track_slug !== filterTrack.value) return false;
+          if (filterEnergy.value && t.energy_level !== filterEnergy.value) return false;
+          if (filterPriority.value && String(t.priority) !== filterPriority.value) return false;
+          return true;
+        });
+        renderTasks(filtered);
+        return;
+      }
       const params = buildFilterQuery(false);
       const data = await apiJson(`/api/v1/tasks?${params.toString()}`);
       renderTasks(data.tasks || []);
     } catch (err) {
+      if (window.StudySync) {
+        const cached = await window.StudySync.getCachedByType("task");
+        if (cached.length > 0) {
+          renderTasks(cached);
+          return;
+        }
+      }
       showError(err.message);
     }
   }
@@ -91,7 +112,7 @@
             ${tasks
               .map(
                 (t) => `
-              <tr data-task-id="${esc(t.id)}" data-task-title="${esc(t.title)}">
+              <tr data-task-id="${esc(t.id)}" data-task-title="${esc(t.title)}" data-task-version="${esc(t.version || 1)}">
                 <td><input type="checkbox" class="js-task-select" ${selectedIds.has(t.id) ? "checked" : ""}></td>
                 <td>
                   <strong>${esc(t.title)}</strong>
@@ -148,8 +169,21 @@
 
     container.querySelectorAll(".js-task-status").forEach((sel) => {
       sel.addEventListener("change", async (e) => {
-        const id = e.target.closest("tr").dataset.taskId;
+        const row = e.target.closest("tr");
+        const id = row.dataset.taskId;
+        const ver = Number(row.dataset.taskVersion || 1);
         try {
+          if (!navigator.onLine && window.StudySync) {
+            await window.StudySync.enqueueMutation({
+              entity_type: "task",
+              entity_id: id,
+              operation: "upsert",
+              payload: { status: e.target.value },
+              base_version: ver,
+            });
+            await loadTasks();
+            return;
+          }
           await apiJson(`/api/v1/tasks/${id}`, {
             method: "PATCH",
             body: JSON.stringify({ status: e.target.value }),
@@ -163,8 +197,22 @@
 
     container.querySelectorAll(".js-task-del").forEach((btn) => {
       btn.addEventListener("click", async (e) => {
-        const id = e.target.closest("tr").dataset.taskId;
+        const row = e.target.closest("tr");
+        const id = row.dataset.taskId;
+        const ver = Number(row.dataset.taskVersion || 1);
         try {
+          if (!navigator.onLine && window.StudySync) {
+            await window.StudySync.enqueueMutation({
+              entity_type: "task",
+              entity_id: id,
+              operation: "delete",
+              payload: {},
+              base_version: ver,
+            });
+            selectedIds.delete(id);
+            await loadTasks();
+            return;
+          }
           await apiJson(`/api/v1/tasks/${id}`, { method: "DELETE" });
           selectedIds.delete(id);
           await loadTasks();
@@ -225,17 +273,29 @@
       e.preventDefault();
       try {
         const dueDate = document.getElementById("task-due").value;
+        const payload = {
+          title: document.getElementById("task-title").value.trim(),
+          track_slug: document.getElementById("task-track").value,
+          category: document.getElementById("task-category").value.trim() || null,
+          priority: Number(document.getElementById("task-priority").value),
+          energy_level: document.getElementById("task-energy").value,
+          estimated_minutes: document.getElementById("task-est").value || null,
+          due_at: dueDate ? window.StudyTime.localDateTimeToISO(dueDate, "23:59") : null,
+        };
+        if (!navigator.onLine && window.StudySync) {
+          await window.StudySync.enqueueMutation({
+            entity_type: "task",
+            entity_id: window.StudySync.uuidV4(),
+            operation: "upsert",
+            payload,
+          });
+          e.target.reset();
+          await loadTasks();
+          return;
+        }
         await apiJson("/api/v1/tasks", {
           method: "POST",
-          body: JSON.stringify({
-            title: document.getElementById("task-title").value.trim(),
-            track_slug: document.getElementById("task-track").value,
-            category: document.getElementById("task-category").value.trim() || null,
-            priority: Number(document.getElementById("task-priority").value),
-            energy_level: document.getElementById("task-energy").value,
-            estimated_minutes: document.getElementById("task-est").value || null,
-            due_at: dueDate ? window.StudyTime.localDateTimeToISO(dueDate, "23:59") : null,
-          }),
+          body: JSON.stringify(payload),
         });
         e.target.reset();
         await loadTasks();
@@ -243,6 +303,8 @@
         showError(err.message);
       }
     });
+
+    window.addEventListener("study-sync-completed", () => loadTasks());
 
     document.getElementById("schedule-task-form").addEventListener("submit", async (e) => {
       e.preventDefault();
