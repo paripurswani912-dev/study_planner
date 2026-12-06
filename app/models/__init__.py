@@ -7,13 +7,18 @@ from app.models.academics import (
     Subject,
     Topic,
 )
+from app.models.planning import DailyPlan, ScheduleBlock, StudyPattern, Task
 from app.models.user import User, UserSession
 
 __all__ = [
     "Assessment",
+    "DailyPlan",
     "GateRotationSetting",
+    "ScheduleBlock",
+    "StudyPattern",
     "StudyTrack",
     "Subject",
+    "Task",
     "Topic",
     "User",
     "UserSession",

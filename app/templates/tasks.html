@@ -1,0 +1,144 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="tasks-error" class="alert-banner alert-error" role="alert"></div>
+
+  <div class="card">
+    <div class="workspace-toolbar">
+      <div>
+        <h2 class="card-title" style="font-size:18px; color:var(--color-indigo);">Task &amp; To-Do Backlog (Unscheduled)</h2>
+        <div class="card-subtitle">Pending tasks stay separate from Calendar time blocks until you explicitly schedule them.</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="export-txt-btn" type="button" class="btn btn-secondary btn-sm">Export TXT</button>
+        <button id="export-pdf-btn" type="button" class="btn btn-primary btn-sm">Export PDF</button>
+      </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="inline-form-row" style="margin-bottom:12px;">
+      <div class="form-field">
+        <label class="form-label" for="filter-status">Status</label>
+        <select id="filter-status" class="form-input">
+          <option value="pending">Pending (Todo + In Progress)</option>
+          <option value="all">All Statuses</option>
+          <option value="overdue">Overdue Only</option>
+          <option value="unscheduled">Unscheduled Only</option>
+          <option value="done">Completed</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="filter-track">Track</label>
+        <select id="filter-track" class="form-input">
+          <option value="">All Tracks</option>
+          <option value="gate">GATE</option>
+          <option value="college">College</option>
+          <option value="ai_learning">AI Learning</option>
+          <option value="internship_prep">Internship Prep</option>
+          <option value="general">General</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="filter-energy">Energy Level</label>
+        <select id="filter-energy" class="form-input">
+          <option value="">All Energy Levels</option>
+          <option value="high">High Energy</option>
+          <option value="medium">Medium Energy</option>
+          <option value="low">Low Energy</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="filter-priority">Priority</label>
+        <select id="filter-priority" class="form-input">
+          <option value="">All Priorities</option>
+          <option value="4">Urgent (4)</option>
+          <option value="3">High (3)</option>
+          <option value="2">Medium (2)</option>
+          <option value="1">Low (1)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="filter-category">Category</label>
+        <input id="filter-category" class="form-input" placeholder="e.g., PYQs / Lab">
+      </div>
+    </div>
+
+    <!-- Add Task Form -->
+    <form id="add-task-form" class="inline-form-row" style="background: var(--bg-surface);">
+      <div class="form-field" style="flex:2;">
+        <label class="form-label" for="task-title">New Task</label>
+        <input id="task-title" class="form-input" required placeholder="e.g., Solve 15 OS Deadlock PYQs">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="task-track">Track</label>
+        <select id="task-track" class="form-input">
+          <option value="gate">GATE</option>
+          <option value="college">College</option>
+          <option value="ai_learning">AI Learning</option>
+          <option value="internship_prep">Internship Prep</option>
+          <option value="general">General</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="task-category">Category</label>
+        <input id="task-category" class="form-input" placeholder="PYQs / Coding">
+      </div>
+      <div class="form-field" style="max-width:110px;">
+        <label class="form-label" for="task-priority">Priority</label>
+        <select id="task-priority" class="form-input">
+          <option value="2">Medium</option>
+          <option value="3">High</option>
+          <option value="4">Urgent</option>
+          <option value="1">Low</option>
+        </select>
+      </div>
+      <div class="form-field" style="max-width:115px;">
+        <label class="form-label" for="task-energy">Energy</label>
+        <select id="task-energy" class="form-input">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="form-field" style="max-width:95px;">
+        <label class="form-label" for="task-est">Est (min)</label>
+        <input id="task-est" class="form-input" type="number" min="5" max="1440" placeholder="45">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="task-due">Due Date</label>
+        <input id="task-due" class="form-input" type="date">
+      </div>
+      <button type="submit" class="btn btn-primary">+ Add Task</button>
+    </form>
+
+    <div id="tasks-table-container"></div>
+  </div>
+
+  <!-- Quick Schedule Modal Card -->
+  <div id="schedule-modal" class="card hidden" style="border-left: 4px solid var(--color-indigo);">
+    <div class="card-header">
+      <h3 class="card-title">Schedule Task onto Time Block: <span id="sched-task-name"></span></h3>
+      <button id="sched-cancel-btn" type="button" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <form id="schedule-task-form" class="inline-form-row" style="margin-bottom:0;">
+      <input id="sched-task-id" type="hidden">
+      <div class="form-field">
+        <label class="form-label" for="sched-date">Date</label>
+        <input id="sched-date" class="form-input" type="date" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="sched-start">Start Time</label>
+        <input id="sched-start" class="form-input" type="time" value="16:00" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="sched-end">End Time</label>
+        <input id="sched-end" class="form-input" type="time" value="17:00" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Create Time Block</button>
+    </form>
+  </div>
+</main>
+
+<script src="/static/js/tasks.js"></script>
+{% endblock %}

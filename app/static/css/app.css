@@ -954,3 +954,52 @@ button, input, select, textarea {
     color: var(--color-indigo);
   }
 }
+
+/* Phase 3 Calendar Layout & Palette-Aligned FullCalendar Theme */
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 16px;
+  align-items: start;
+}
+
+.calendar-layout.drawer-collapsed {
+  grid-template-columns: 1fr;
+}
+
+.layer-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.fc {
+  --fc-border-color: var(--border-subtle);
+  --fc-button-bg-color: var(--color-indigo);
+  --fc-button-border-color: var(--color-indigo);
+  --fc-button-hover-bg-color: var(--color-indigo-hover);
+  --fc-button-hover-border-color: var(--color-indigo-hover);
+  --fc-button-active-bg-color: var(--color-ash-brown);
+  --fc-button-active-border-color: var(--color-ash-brown);
+  --fc-today-bg-color: rgba(249, 222, 201, 0.35);
+  --fc-now-indicator-color: var(--color-powder-blush);
+  font-size: 13px;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-indigo);
+}
+
+.fc .fc-col-header-cell-cushion {
+  color: var(--color-ash-brown);
+  font-weight: 600;
+}
+
+@media (max-width: 1199px) {
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+}

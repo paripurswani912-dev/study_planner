@@ -1,0 +1,108 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="calendar-error" class="alert-banner alert-error" role="alert"></div>
+
+  <!-- Layer Toggles & Quick Block Action -->
+  <section class="card" style="padding:14px 18px;">
+    <div class="workspace-toolbar" style="margin-bottom:0;">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <strong style="color:var(--color-indigo);">Calendar Layers:</strong>
+        <label class="layer-check">
+          <input type="checkbox" class="js-cal-layer" value="schedule_block" checked>
+          <span class="pill pill-blue">Time Blocks</span>
+        </label>
+        <label class="layer-check">
+          <input type="checkbox" class="js-cal-layer" value="task_deadline" checked>
+          <span class="pill pill-blush">Task Deadlines</span>
+        </label>
+        <label class="layer-check">
+          <input type="checkbox" class="js-cal-layer" value="assessment_deadline" checked>
+          <span class="pill pill-neutral">Exams &amp; Assessments</span>
+        </label>
+        <label class="layer-check">
+          <input type="checkbox" class="js-cal-layer" value="revision_due" checked>
+          <span class="pill pill-petal">Revision Dates</span>
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="toggle-unsched-drawer-btn" type="button" class="btn btn-secondary btn-sm">Toggle Unscheduled Drawer</button>
+        <button id="open-new-block-btn" type="button" class="btn btn-primary btn-sm">+ Time Block</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Create / Edit Block Modal Card -->
+  <section id="cal-block-modal" class="card hidden" style="border-left:4px solid var(--color-indigo);">
+    <div class="card-header">
+      <h3 id="cal-modal-title" class="card-title">Create Time Block</h3>
+      <button id="cal-modal-close" type="button" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <form id="cal-block-form" class="inline-form-row" style="margin-bottom:0;">
+      <input id="cal-blk-id" type="hidden">
+      <div class="form-field" style="flex:2;">
+        <label class="form-label" for="cal-blk-title">Title</label>
+        <input id="cal-blk-title" class="form-input" required placeholder="e.g., GATE Algorithms PYQs">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="cal-blk-kind">Type</label>
+        <select id="cal-blk-kind" class="form-input">
+          <option value="planned_study">Planned Study</option>
+          <option value="fixed_commitment">Fixed Commitment</option>
+          <option value="flexible_window">Flexible Window</option>
+          <option value="revision">Revision</option>
+          <option value="exam">Exam</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="cal-blk-energy">Energy</label>
+        <select id="cal-blk-energy" class="form-input">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="cal-blk-date">Date</label>
+        <input id="cal-blk-date" class="form-input" type="date" required>
+      </div>
+      <div class="form-field" style="max-width:110px;">
+        <label class="form-label" for="cal-blk-start">Start</label>
+        <input id="cal-blk-start" class="form-input" type="time" value="09:00" required>
+      </div>
+      <div class="form-field" style="max-width:110px;">
+        <label class="form-label" for="cal-blk-end">End</label>
+        <input id="cal-blk-end" class="form-input" type="time" value="10:30" required>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="submit" class="btn btn-primary">Save Block</button>
+        <button id="cal-blk-delete-btn" type="button" class="btn btn-danger-soft hidden">Delete</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Info Banner for Deadlines / Revision Click -->
+  <div id="cal-event-info" class="alert-banner alert-info hidden" style="margin-bottom:0;"></div>
+
+  <!-- Main Calendar + Collapsible Unscheduled Tasks Drawer -->
+  <section id="calendar-layout" class="calendar-layout">
+    <article class="card" style="min-width:0;">
+      <div id="fullcalendar-root"></div>
+    </article>
+
+    <aside id="cal-unsched-drawer" class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Unscheduled Backlog</h3>
+          <div class="card-subtitle">Schedule onto a time block without losing backlog context</div>
+        </div>
+      </div>
+      <div id="cal-unsched-list"></div>
+    </aside>
+  </section>
+</main>
+
+<script src="/static/vendor/fullcalendar/index.global.min.js"></script>
+<script src="/static/js/calendar.js"></script>
+{% endblock %}

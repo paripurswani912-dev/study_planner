@@ -1,0 +1,186 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="planner-error" class="alert-banner alert-error" role="alert"></div>
+
+  <!-- Day Header & Profile Switcher -->
+  <section class="card">
+    <div class="workspace-toolbar" style="margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h2 class="card-title" style="font-size:18px; color:var(--color-indigo);">Daily Planner</h2>
+        <input id="planner-date" class="mini-input mono" type="date">
+        <button id="planner-today-btn" type="button" class="btn btn-secondary btn-sm">Today</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <select id="day-profile-select" class="mini-select" aria-label="Day Profile">
+          <option value="college">College Day</option>
+          <option value="vacation">Vacation Day</option>
+          <option value="weekend">Weekend</option>
+          <option value="internship">Internship Day</option>
+          <option value="examination">Examination Day</option>
+        </select>
+        <input id="daily-goal-mins" class="mini-input mini-input-num mono" type="number" min="15" max="960" value="240" title="Daily Goal (minutes)">
+        <button id="save-plan-btn" type="button" class="btn btn-primary btn-sm">Save Day Plan</button>
+      </div>
+    </div>
+
+    <div id="gate-anchor-banner" class="alert-banner alert-info" style="margin-bottom:0;"></div>
+  </section>
+
+  <!-- Planner Grid: Time Blocks + Unscheduled Tasks & Suggestions -->
+  <section class="charts-grid">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Time-Blocked Schedule</h3>
+          <div class="card-subtitle">Fixed commitments vs. flexible windows vs. planned study</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <select id="pattern-select" class="mini-select"></select>
+          <button id="apply-pattern-btn" type="button" class="btn btn-secondary btn-sm">Apply Pattern</button>
+          <button id="toggle-pattern-editor-btn" type="button" class="btn btn-secondary btn-sm">Manage Patterns</button>
+        </div>
+      </div>
+
+      <!-- Editable Study Pattern Creator / Editor -->
+      <div id="pattern-editor-card" class="rotation-card hidden">
+        <div class="workspace-toolbar" style="margin-bottom:8px;">
+          <strong style="color:var(--color-indigo);">Editable Study Pattern Templates</strong>
+          <button id="close-pattern-editor-btn" type="button" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+        <form id="pattern-form" class="inline-form-row" style="background:var(--bg-surface); margin-bottom:10px;">
+          <input id="pat-id" type="hidden">
+          <div class="form-field" style="flex:2;">
+            <label class="form-label" for="pat-name">Pattern Name</label>
+            <input id="pat-name" class="form-input" required placeholder="e.g., Standard College Weekday">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="pat-profile">Day Profile</label>
+            <select id="pat-profile" class="form-input">
+              <option value="college">College</option>
+              <option value="vacation">Vacation</option>
+              <option value="weekend">Weekend</option>
+              <option value="internship">Internship</option>
+              <option value="examination">Examination</option>
+            </select>
+          </div>
+          <div class="form-field" style="max-width:110px;">
+            <label class="form-label" for="pat-target">Goal (min)</label>
+            <input id="pat-target" class="form-input" type="number" min="30" max="960" value="240" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Pattern</button>
+        </form>
+
+        <div style="margin-bottom:8px;">
+          <div class="card-subtitle" style="margin-bottom:6px;">Template Time Slots (HH:MM)</div>
+          <div id="pat-slots-list" class="rotation-list"></div>
+          <div class="inline-form-row" style="margin-bottom:8px; padding:8px;">
+            <div class="form-field" style="max-width:95px;">
+              <label class="form-label" for="slot-start">Start</label>
+              <input id="slot-start" class="mini-input" type="time" value="07:00">
+            </div>
+            <div class="form-field" style="max-width:95px;">
+              <label class="form-label" for="slot-end">End</label>
+              <input id="slot-end" class="mini-input" type="time" value="08:00">
+            </div>
+            <div class="form-field" style="flex:2;">
+              <label class="form-label" for="slot-title">Slot Title</label>
+              <input id="slot-title" class="mini-input" placeholder="e.g., GATE Math Anchor">
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="slot-kind">Kind</label>
+              <select id="slot-kind" class="mini-select">
+                <option value="planned_study">Planned Study</option>
+                <option value="fixed_commitment">Fixed Commitment</option>
+                <option value="flexible_window">Flexible Window</option>
+                <option value="revision">Revision</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="slot-energy">Energy</label>
+              <select id="slot-energy" class="mini-select">
+                <option value="high">High</option>
+                <option value="medium" selected>Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <button id="add-slot-btn" type="button" class="btn btn-secondary btn-sm">+ Slot</button>
+          </div>
+        </div>
+        <div id="saved-patterns-list"></div>
+      </div>
+
+      <form id="add-block-form" class="inline-form-row">
+        <div class="form-field" style="flex:2;">
+          <label class="form-label" for="blk-title">Block Title</label>
+          <input id="blk-title" class="form-input" required placeholder="e.g., GATE Math Anchor / OS PYQs">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="blk-kind">Type</label>
+          <select id="blk-kind" class="form-input">
+            <option value="planned_study">Planned Study</option>
+            <option value="fixed_commitment">Fixed Commitment</option>
+            <option value="flexible_window">Flexible Window</option>
+            <option value="revision">Revision</option>
+            <option value="exam">Exam</option>
+            <option value="break">Break</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="blk-energy">Energy</label>
+          <select id="blk-energy" class="form-input">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="form-field" style="max-width:110px;">
+          <label class="form-label" for="blk-start">Start</label>
+          <input id="blk-start" class="form-input" type="time" value="09:00" required>
+        </div>
+        <div class="form-field" style="max-width:110px;">
+          <label class="form-label" for="blk-end">End</label>
+          <input id="blk-end" class="form-input" type="time" value="10:30" required>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Block</button>
+      </form>
+
+      <div id="planner-blocks-list"></div>
+
+      <!-- Priorities & Evening Reflection -->
+      <div style="margin-top:18px; border-top:1px solid var(--border-subtle); padding-top:14px;">
+        <div class="form-field">
+          <label class="form-label" for="top-priorities-input">Top Priorities (comma-separated)</label>
+          <input id="top-priorities-input" class="form-input" placeholder="Math Anchor, OS Deadlock PYQs, DBMS Lab">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="reflection-notes-input">Evening Reflection</label>
+          <textarea id="reflection-notes-input" class="form-input" style="height:70px; padding:8px;"></textarea>
+        </div>
+      </div>
+    </article>
+
+    <!-- Right Drawer: Unscheduled Tasks + Free-Window Suggestions -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <article class="card">
+        <div class="card-header">
+          <h3 class="card-title">Unscheduled Tasks</h3>
+          <a href="/tasks" class="card-subtitle">Manage Backlog →</a>
+        </div>
+        <div id="unscheduled-tasks-drawer"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h3 class="card-title">Free-Window Task Suggestions</h3>
+          <span class="pill pill-petal">Energy &amp; Time Fit</span>
+        </div>
+        <div id="task-suggestions-box"></div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/planner.js"></script>
+{% endblock %}

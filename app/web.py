@@ -129,33 +129,27 @@ def resources_page():
 @web_bp.get("/planner")
 def planner_page():
     return render_template(
-        "module_stub.html",
+        "planner.html",
         active_nav="planner",
         page_title="Daily Planner",
-        phase_label="Phase 3",
-        description="Day Profiles (Vacation, College, Weekend, Internship, Examination), editable study patterns, fixed commitments vs. flexible windows, and evening reflections.",
     )
 
 
 @web_bp.get("/calendar")
 def calendar_page():
     return render_template(
-        "module_stub.html",
+        "calendar.html",
         active_nav="calendar",
         page_title="Calendar",
-        phase_label="Phase 3",
-        description="FullCalendar view separating time-blocked schedule intervals from unscheduled task deadlines, exams, and user-scheduled revision dates.",
     )
 
 
 @web_bp.get("/tasks")
 def tasks_page():
     return render_template(
-        "module_stub.html",
+        "tasks.html",
         active_nav="tasks",
         page_title="Tasks & To-Do",
-        phase_label="Phase 3",
-        description="Unscheduled task backlog with energy levels (High/Medium/Low), priority filters, direct time-block scheduling, and PDF/TXT export.",
     )
 
 
