@@ -18,9 +18,12 @@ def create_app(
     config_overrides: dict[str, Any] | None = None,
 ) -> Flask:
     """Create and configure a Flask application instance."""
-    load_dotenv()
-
     env_key = (config_name or os.getenv("APP_ENV", "development")).lower()
+    if env_key != "production":
+        # Load local .env only for development/testing; production uses real env vars.
+        load_dotenv()
+        env_key = (config_name or os.getenv("APP_ENV", "development")).lower()
+
     if env_key not in CONFIG_MAP:
         raise ValueError(
             f"Unsupported APP_ENV '{env_key}'. Expected one of: {', '.join(CONFIG_MAP)}"
