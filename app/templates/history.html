@@ -1,0 +1,81 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="history-error" class="alert-banner alert-error" role="alert"></div>
+
+  <!-- Summary Strip -->
+  <section class="summary-grid" aria-label="Study History summary">
+    <article class="summary-card accent-blue">
+      <div class="summary-label">Total Sessions</div>
+      <div id="hist-count" class="summary-value mono">0</div>
+      <div class="summary-meta">Filtered completed &amp; manual logs</div>
+    </article>
+    <article class="summary-card accent-blush">
+      <div class="summary-label">Total Study Time</div>
+      <div id="hist-hours" class="summary-value mono">0h 00m</div>
+      <div class="summary-meta">Feeds Planned-vs-Actual analytics</div>
+    </article>
+    <article class="summary-card accent-petal">
+      <div class="summary-label">Avg Focus Rating</div>
+      <div id="hist-focus" class="summary-value mono">—</div>
+      <div class="summary-meta">Self-rated 1 to 5 scale</div>
+    </article>
+    <article class="summary-card accent-brown">
+      <div class="summary-label">Top Track</div>
+      <div id="hist-top-track" class="summary-value" style="font-size:18px;">—</div>
+      <div id="hist-track-meta" class="summary-meta">Across selected range</div>
+    </article>
+  </section>
+
+  <!-- Filter Bar & Table -->
+  <section class="card">
+    <div class="workspace-toolbar">
+      <div>
+        <h2 class="card-title" style="font-size:18px; color:var(--color-indigo);">Study History</h2>
+        <div class="card-subtitle">Chronological record of stopwatch, countdown, and manual study sessions</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="hist-export-txt" type="button" class="btn btn-secondary btn-sm">Export TXT</button>
+        <button id="hist-export-pdf" type="button" class="btn btn-primary btn-sm">Export PDF Summary</button>
+      </div>
+    </div>
+
+    <div class="inline-form-row">
+      <div class="form-field">
+        <label class="form-label" for="hist-from">From Date</label>
+        <input id="hist-from" class="form-input" type="date">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="hist-to">To Date</label>
+        <input id="hist-to" class="form-input" type="date">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="hist-track">Track</label>
+        <select id="hist-track" class="form-input">
+          <option value="">All Tracks</option>
+          <option value="gate">GATE Preparation</option>
+          <option value="college">College Academics</option>
+          <option value="ai_learning">AI Learning</option>
+          <option value="internship_prep">Internship Prep</option>
+          <option value="general">General</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="hist-mode">Mode</label>
+        <select id="hist-mode" class="form-input">
+          <option value="">All Modes</option>
+          <option value="stopwatch">Stopwatch</option>
+          <option value="countdown">Countdown</option>
+          <option value="manual">Manual</option>
+        </select>
+      </div>
+      <button id="hist-clear-btn" type="button" class="btn btn-secondary btn-sm">Reset Filters</button>
+    </div>
+
+    <div id="history-table-wrap"></div>
+  </section>
+</main>
+
+<script src="/static/js/history.js"></script>
+{% endblock %}

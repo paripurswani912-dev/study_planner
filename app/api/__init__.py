@@ -6,9 +6,11 @@ from app.api.academics import academics_bp
 from app.api.auth import auth_bp
 from app.api.health import health_bp
 from app.api.planning import planning_bp
+from app.api.tracking import tracking_bp
 
 api_v1_bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 api_v1_bp.register_blueprint(health_bp)
 api_v1_bp.register_blueprint(auth_bp)
 api_v1_bp.register_blueprint(academics_bp)
 api_v1_bp.register_blueprint(planning_bp)
+api_v1_bp.register_blueprint(tracking_bp)

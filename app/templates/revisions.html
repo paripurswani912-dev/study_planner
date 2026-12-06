@@ -1,0 +1,120 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div id="workspace-shell" class="workspace-shell" data-dynamic="true">
+  <!-- Middle Navigation Panel (Pattern 2: OneNote 3-Panel Queues) -->
+  <aside class="mid-panel" aria-label="Revision Queues">
+    <h2 class="mid-panel-title">Revision Queues</h2>
+    <div id="rev-queue-list" class="mid-list">
+      <button type="button" class="mid-item active" data-queue="due_today">
+        <span>Due Today</span>
+        <span id="cnt-due-today" class="mid-item-meta mono">0</span>
+      </button>
+      <button type="button" class="mid-item" data-queue="overdue">
+        <span>Overdue Revisions</span>
+        <span id="cnt-overdue" class="mid-item-meta mono">0</span>
+      </button>
+      <button type="button" class="mid-item" data-queue="upcoming">
+        <span>Upcoming Scheduled</span>
+        <span id="cnt-upcoming" class="mid-item-meta mono">0</span>
+      </button>
+      <button type="button" class="mid-item" data-queue="weak_topics">
+        <span>Weak Topics</span>
+        <span id="cnt-weak" class="mid-item-meta mono">0</span>
+      </button>
+      <button type="button" class="mid-item" data-queue="all_topics">
+        <span>All Syllabus Topics</span>
+        <span id="cnt-all" class="mid-item-meta mono">0</span>
+      </button>
+      <button type="button" class="mid-item" data-queue="logs">
+        <span>Revision History Log</span>
+        <span id="cnt-logs" class="mid-item-meta mono">0</span>
+      </button>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="form-label" for="rev-track-filter">Filter by Track</label>
+      <select id="rev-track-filter" class="form-input" style="width:100%; margin-top:4px;">
+        <option value="">All Tracks</option>
+        <option value="gate">GATE</option>
+        <option value="college">College</option>
+        <option value="ai_learning">AI Learning</option>
+        <option value="internship_prep">Internship Prep</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- Central Content Area -->
+  <section class="central-panel">
+    <button id="rev-mobile-back" type="button" class="btn btn-secondary btn-sm mobile-back-btn">← Queues</button>
+    <div id="rev-error" class="alert-banner alert-error" role="alert"></div>
+
+    <div class="central-sheet">
+      <div class="workspace-toolbar">
+        <div>
+          <h2 id="rev-queue-heading" class="card-title" style="font-size:18px; color:var(--color-indigo);">Due Today</h2>
+          <div class="card-subtitle">User-controlled revision dates, weak-topic focus &amp; manual revision logging (no forced algorithm)</div>
+        </div>
+      </div>
+
+      <!-- Inline Log Revision Drawer -->
+      <div id="log-revision-card" class="rotation-card hidden" style="border-left:4px solid var(--color-indigo);">
+        <div class="workspace-toolbar" style="margin-bottom:8px;">
+          <strong style="color:var(--color-indigo);">Log Revision: <span id="log-rev-topic-title"></span></strong>
+          <button id="log-rev-cancel" type="button" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+
+        <form id="log-revision-form">
+          <input id="log-rev-topic-id" type="hidden">
+          <div class="preset-row" style="margin-bottom:10px;">
+            <span class="card-subtitle">Next Revision Quick Presets:</span>
+            <button type="button" class="chip-btn js-rev-preset" data-days="1">+1 day</button>
+            <button type="button" class="chip-btn js-rev-preset" data-days="3">+3 days</button>
+            <button type="button" class="chip-btn js-rev-preset" data-days="7">+7 days</button>
+            <button type="button" class="chip-btn js-rev-preset" data-days="14">+14 days</button>
+            <button type="button" class="chip-btn js-rev-preset" data-days="clear">Clear Date</button>
+          </div>
+
+          <div class="inline-form-row" style="background:var(--bg-surface); margin-bottom:10px;">
+            <div class="form-field">
+              <label class="form-label" for="log-rev-next-date">Next Revision Date</label>
+              <input id="log-rev-next-date" class="form-input" type="date">
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="log-rev-confidence">Confidence After (0–5)</label>
+              <select id="log-rev-confidence" class="form-input">
+                <option value="5">5 — Mastered</option>
+                <option value="4">4 — Confident</option>
+                <option value="3" selected>3 — Moderate</option>
+                <option value="2">2 — Needs Work</option>
+                <option value="1">1 — Shaky</option>
+                <option value="0">0 — Unfamiliar</option>
+              </select>
+            </div>
+            <div class="form-field" style="max-width:110px;">
+              <label class="form-label" for="log-rev-duration">Duration (m)</label>
+              <input id="log-rev-duration" class="form-input" type="number" min="1" max="720" value="25">
+            </div>
+            <div class="form-field" style="flex:2;">
+              <label class="form-label" for="log-rev-notes">Notes</label>
+              <input id="log-rev-notes" class="form-input" placeholder="Formulas reviewed / mistakes noted">
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <label class="layer-check">
+              <input id="log-rev-weak" type="checkbox">
+              <span>Keep flagged as Weak Topic</span>
+            </label>
+            <button type="submit" class="btn btn-primary">Save Revision Log</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="rev-main-list"></div>
+    </div>
+  </section>
+</div>
+
+<script src="/static/js/revisions.js"></script>
+{% endblock %}

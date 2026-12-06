@@ -106,11 +106,9 @@ def workspace_page(track_key: str):
 def revisions_page():
     meta = WORKSPACE_META["revisions"]
     return render_template(
-        "module_stub.html",
+        "revisions.html",
         active_nav=meta["nav_key"],
         page_title=meta["title"],
-        phase_label="Phase 4",
-        description=meta["subtitle"],
     )
 
 
@@ -156,11 +154,9 @@ def tasks_page():
 @web_bp.get("/timer")
 def timer_page():
     return render_template(
-        "module_stub.html",
+        "timer.html",
         active_nav="timer",
         page_title="Study Tracker",
-        phase_label="Phase 4",
-        description="Server-persisted Stopwatch & Countdown study timer synchronized across laptop and mobile.",
     )
 
 
@@ -178,11 +174,9 @@ def analytics_page():
 @web_bp.get("/history")
 def history_page():
     return render_template(
-        "module_stub.html",
+        "history.html",
         active_nav="history",
         page_title="Study History",
-        phase_label="Phase 4",
-        description="Chronological study session log with filters, focus ratings, and ReportLab PDF summary export.",
     )
 
 

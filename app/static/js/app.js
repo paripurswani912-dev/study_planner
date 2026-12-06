@@ -96,6 +96,7 @@
       const metaEl = document.getElementById("sidebar-user-meta");
       if (nameEl) nameEl.textContent = user.display_name || user.username;
       if (metaEl) metaEl.textContent = `${user.daily_study_goal_minutes}m daily goal`;
+      startTopnavTimerSync();
     });
 
     const logoutBtn = document.getElementById("logout-btn");
@@ -139,6 +140,61 @@
         });
       }
     }
+  }
+
+  function formatHHMMSS(totalSeconds) {
+    const secs = Math.max(0, Math.floor(totalSeconds || 0));
+    const h = String(Math.floor(secs / 3600)).padStart(2, "0");
+    const m = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+    const s = String(secs % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function startTopnavTimerSync() {
+    const pill = document.getElementById("topnav-timer-pill");
+    if (!pill) return;
+
+    let activeSession = null;
+    let syncedAtMs = Date.now();
+
+    function renderPill() {
+      if (!activeSession) {
+        pill.textContent = "00:00:00 • Timer";
+        pill.classList.remove("is-running", "is-paused");
+        return;
+      }
+      const drift =
+        activeSession.status === "running"
+          ? Math.max(0, Math.floor((Date.now() - syncedAtMs) / 1000))
+          : 0;
+      const elapsed = (activeSession.effective_elapsed_seconds || 0) + drift;
+      let displaySecs = elapsed;
+      if (activeSession.mode === "countdown" && activeSession.planned_duration_seconds) {
+        displaySecs = Math.max(0, activeSession.planned_duration_seconds - elapsed);
+      }
+      const tag = activeSession.status === "running" ? "Live" : "Paused";
+      pill.textContent = `${formatHHMMSS(displaySecs)} • ${tag}`;
+      pill.classList.toggle("is-running", activeSession.status === "running");
+      pill.classList.toggle("is-paused", activeSession.status === "paused");
+    }
+
+    async function pollActive() {
+      try {
+        const resp = await window.StudyAuth.apiFetch("/api/v1/sessions/active");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        activeSession = data.session || null;
+        syncedAtMs = Date.now();
+        renderPill();
+      } catch (_) {
+        // Ignore transient network errors in header poll
+      }
+    }
+
+    window.addEventListener("study-timer-changed", () => pollActive());
+    pollActive();
+    setInterval(renderPill, 1000);
+    setInterval(pollActive, 20000);
   }
 
   document.addEventListener("DOMContentLoaded", () => {

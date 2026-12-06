@@ -1,0 +1,177 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="timer-error" class="alert-banner alert-error" role="alert"></div>
+
+  <!-- Main Study Timer Card -->
+  <section class="charts-grid">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" style="font-size:18px; color:var(--color-indigo);">Study Tracker</h2>
+          <div class="card-subtitle">Server-persisted timer synchronized across laptop and mobile</div>
+        </div>
+        <span id="timer-status-badge" class="pill pill-neutral">Idle</span>
+      </div>
+
+      <div class="timer-display-box">
+        <div id="timer-context-label" class="card-subtitle" style="margin-bottom:6px;">Select a track, subject, topic, or task below and start studying</div>
+        <div id="timer-clock" class="timer-clock mono">00:00:00</div>
+        <div id="timer-meta-line" class="card-subtitle" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- Idle Configuration Form -->
+      <div id="timer-setup-panel">
+        <div class="inline-form-row" style="margin-top:14px;">
+          <div class="form-field">
+            <label class="form-label" for="tm-mode">Mode</label>
+            <select id="tm-mode" class="form-input">
+              <option value="stopwatch">Stopwatch (Count Up)</option>
+              <option value="countdown">Countdown (Focus Block)</option>
+            </select>
+          </div>
+          <div id="tm-countdown-wrap" class="form-field hidden">
+            <label class="form-label" for="tm-minutes">Countdown (minutes)</label>
+            <input id="tm-minutes" class="form-input" type="number" min="1" max="720" value="45">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tm-track">Track</label>
+            <select id="tm-track" class="form-input">
+              <option value="gate">GATE Preparation</option>
+              <option value="college">College Academics</option>
+              <option value="ai_learning">AI Learning</option>
+              <option value="internship_prep">Internship Prep</option>
+              <option value="general">General</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tm-subject">Subject (optional)</label>
+            <select id="tm-subject" class="form-input">
+              <option value="">-- Any Subject --</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tm-topic">Topic (optional)</label>
+            <select id="tm-topic" class="form-input">
+              <option value="">-- Any Topic --</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tm-task">Pending Task (optional)</label>
+            <select id="tm-task" class="form-input">
+              <option value="">-- None --</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="tm-block">Today Block (optional)</label>
+            <select id="tm-block" class="form-input">
+              <option value="">-- None --</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tm-presets-row" class="preset-row hidden" style="margin-bottom:12px;">
+          <span class="card-subtitle">Presets:</span>
+          <button type="button" class="chip-btn js-cd-preset" data-mins="25">25m</button>
+          <button type="button" class="chip-btn js-cd-preset" data-mins="45">45m</button>
+          <button type="button" class="chip-btn js-cd-preset" data-mins="60">60m Anchor</button>
+          <button type="button" class="chip-btn js-cd-preset" data-mins="90">90m Deep Work</button>
+        </div>
+
+        <button id="tm-start-btn" type="button" class="btn btn-primary">Start Study Session</button>
+      </div>
+
+      <!-- Running / Paused Controls -->
+      <div id="timer-active-panel" class="hidden" style="margin-top:16px;">
+        <div class="inline-form-row" style="background:var(--bg-surface);">
+          <div class="form-field" style="max-width:130px;">
+            <label class="form-label" for="tm-rating">Focus Rating (1–5)</label>
+            <select id="tm-rating" class="form-input">
+              <option value="">Optional</option>
+              <option value="5">5 — Deep Focus</option>
+              <option value="4" selected>4 — Good</option>
+              <option value="3">3 — Moderate</option>
+              <option value="2">2 — Distracted</option>
+              <option value="1">1 — Low</option>
+            </select>
+          </div>
+          <div class="form-field" style="flex:2;">
+            <label class="form-label" for="tm-notes">Session Notes</label>
+            <input id="tm-notes" class="form-input" placeholder="What did you cover or solve?">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+          <label id="tm-mark-block-wrap" class="layer-check hidden">
+            <input id="tm-mark-block" type="checkbox" checked>
+            <span>Mark linked schedule block completed</span>
+          </label>
+          <label id="tm-mark-task-wrap" class="layer-check hidden">
+            <input id="tm-mark-task" type="checkbox">
+            <span>Mark linked task done</span>
+          </label>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="tm-pause-btn" type="button" class="btn btn-secondary">Pause</button>
+          <button id="tm-resume-btn" type="button" class="btn btn-primary hidden">Resume</button>
+          <button id="tm-complete-btn" type="button" class="btn btn-primary">Complete &amp; Save</button>
+          <button id="tm-abandon-btn" type="button" class="btn btn-danger-soft">Abandon</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Manual Session Logger -->
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Log Manual Study Session</h3>
+          <div class="card-subtitle">Record offline or retrospective study time</div>
+        </div>
+      </div>
+
+      <form id="manual-session-form">
+        <div class="form-field">
+          <label class="form-label" for="man-track">Track</label>
+          <select id="man-track" class="form-input">
+            <option value="gate">GATE Preparation</option>
+            <option value="college">College Academics</option>
+            <option value="ai_learning">AI Learning</option>
+            <option value="internship_prep">Internship Prep</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="man-subject">Subject (optional)</label>
+          <select id="man-subject" class="form-input">
+            <option value="">-- Any Subject --</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="man-duration">Duration (minutes)</label>
+          <input id="man-duration" class="form-input" type="number" min="1" max="960" value="60" required>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="man-rating">Focus Rating</label>
+          <select id="man-rating" class="form-input">
+            <option value="4">4 — Good</option>
+            <option value="5">5 — Deep Focus</option>
+            <option value="3">3 — Moderate</option>
+            <option value="2">2 — Distracted</option>
+            <option value="1">1 — Low</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="man-notes">Notes</label>
+          <input id="man-notes" class="form-input" placeholder="e.g., Solved 2018-2022 PYQs">
+        </div>
+        <button type="submit" class="btn btn-secondary">Save Manual Session</button>
+      </form>
+      <div id="manual-success" class="alert-banner alert-info hidden" style="margin-top:12px;"></div>
+    </article>
+  </section>
+</main>
+
+<script src="/static/js/timer.js"></script>
+{% endblock %}

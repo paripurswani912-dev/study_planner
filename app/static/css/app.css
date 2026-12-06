@@ -1003,3 +1003,39 @@ button, input, select, textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Phase 4 Timer & Revision Styles */
+.timer-pill.is-running {
+  background-color: var(--color-powder-blush);
+  border-color: var(--color-ash-brown);
+  color: var(--text-primary);
+}
+
+.timer-pill.is-paused {
+  background-color: var(--color-powder-petal);
+  border-color: var(--color-ash-brown);
+  color: var(--text-primary);
+}
+
+.timer-display-box {
+  padding: 22px 18px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.timer-clock {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--color-indigo);
+  line-height: 1.1;
+}
+
+.preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
