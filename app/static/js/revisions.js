@@ -200,8 +200,8 @@
           return;
         }
         const d = new Date();
-        d.setUTCDate(d.getUTCDate() + Number(btn.dataset.days));
-        dateEl.value = d.toISOString().slice(0, 10);
+        d.setDate(d.getDate() + Number(btn.dataset.days));
+        dateEl.value = window.StudyTime.localDateISO(d);
       });
     });
 

@@ -18,10 +18,15 @@ from app.services.academics import (
     ensure_default_tracks,
     parse_int,
     parse_iso_date,
-    parse_iso_datetime,
     parse_uuid,
 )
 from app.services.history_export import export_sessions_pdf, export_sessions_txt
+from app.services.timeutils import (
+    get_user_zone,
+    local_day_bounds_utc,
+    parse_iso_datetime_in_tz,
+    user_today,
+)
 
 tracking_bp = Blueprint("tracking", __name__)
 
@@ -334,9 +339,14 @@ def create_manual_session():
     now = utc_now()
 
     try:
+        user_tz = get_user_zone(g.current_user)
         links = _resolve_session_links(user_id, data)
-        started_at = parse_iso_datetime(data.get("started_at"), "started_at")
-        ended_at = parse_iso_datetime(data.get("ended_at"), "ended_at")
+        started_at = parse_iso_datetime_in_tz(
+            data.get("started_at"), "started_at", default_tz=user_tz
+        )
+        ended_at = parse_iso_datetime_in_tz(
+            data.get("ended_at"), "ended_at", default_tz=user_tz
+        )
         duration_minutes = parse_int(
             data.get("duration_minutes"), "duration_minutes", min_value=1, max_value=960
         )
@@ -411,17 +421,18 @@ def _build_filtered_session_query(user_id: uuid.UUID, args):
         sid = parse_uuid(subject_id_raw, "subject_id")
         query = query.filter(StudySession.subject_id == sid)
 
+    user_tz = get_user_zone(g.current_user)
     if from_raw := args.get("from"):
         from_date = parse_iso_date(from_raw, "from")
         if from_date:
-            from_dt = parse_iso_datetime(f"{from_date.isoformat()}T00:00:00Z", "from")
+            from_dt, _ = local_day_bounds_utc(from_date, user_tz)
             query = query.filter(StudySession.started_at >= from_dt)
 
     if to_raw := args.get("to"):
         to_date = parse_iso_date(to_raw, "to")
         if to_date:
-            to_dt = parse_iso_datetime(f"{to_date.isoformat()}T23:59:59Z", "to")
-            query = query.filter(StudySession.started_at <= to_dt)
+            _, to_end_dt = local_day_bounds_utc(to_date, user_tz)
+            query = query.filter(StudySession.started_at < to_end_dt)
 
     return query
 
@@ -540,7 +551,7 @@ def export_sessions():
 def get_revision_queue():
     """Return user-controlled revision queues (overdue, due today, upcoming, weak topics) + recent logs."""
     user_id = g.current_user.id
-    today = utc_now().date()
+    today = user_today(get_user_zone(g.current_user), utc_now())
 
     topics_q = (
         Topic.query.join(Subject, Topic.subject_id == Subject.id)

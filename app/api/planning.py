@@ -32,6 +32,11 @@ from app.services.academics import (
     parse_uuid,
 )
 from app.services.task_export import export_tasks_pdf, export_tasks_txt
+from app.services.timeutils import (
+    get_user_zone,
+    local_day_bounds_utc,
+    parse_iso_datetime_in_tz,
+)
 
 planning_bp = Blueprint("planning", __name__)
 
@@ -213,7 +218,9 @@ def create_task():
         if status not in TASK_STATUSES:
             return _bad_request(f"status must be one of {TASK_STATUSES}.")
 
-        due_at = parse_iso_datetime(data.get("due_at"), "due_at")
+        due_at = parse_iso_datetime_in_tz(
+            data.get("due_at"), "due_at", default_tz=get_user_zone(g.current_user)
+        )
         estimated_minutes = parse_int(
             data.get("estimated_minutes"), "estimated_minutes", min_value=1, max_value=1440
         )
@@ -293,7 +300,9 @@ def update_task(task_id: uuid.UUID):
             task.status = status
             task.completed_at = task.completed_at or now if status == "done" else None
         if "due_at" in data:
-            task.due_at = parse_iso_datetime(data["due_at"], "due_at")
+            task.due_at = parse_iso_datetime_in_tz(
+                data["due_at"], "due_at", default_tz=get_user_zone(g.current_user)
+            )
         if "estimated_minutes" in data:
             task.estimated_minutes = parse_int(
                 data["estimated_minutes"], "estimated_minutes", min_value=1, max_value=1440
@@ -495,17 +504,12 @@ def delete_study_pattern(pattern_id: uuid.UUID):
 # ---------------------------------------------------------------------------
 
 
-def _day_bounds_utc(plan_date: date) -> tuple[datetime, datetime]:
-    start = datetime.combine(plan_date, time.min, tzinfo=timezone.utc)
-    end = start + timedelta(days=1)
-    return start, end
-
-
 @planning_bp.get("/daily-plans/<string:plan_date_str>")
 @require_auth
 def get_daily_plan(plan_date_str: str):
     """Fetch a date's daily plan, its schedule blocks, and GATE anchor reminder."""
     user_id = g.current_user.id
+    user_tz = get_user_zone(g.current_user)
     try:
         plan_date = parse_iso_date(plan_date_str, "plan_date")
         if plan_date is None:
@@ -517,7 +521,7 @@ def get_daily_plan(plan_date_str: str):
         user_id=user_id, plan_date=plan_date, deleted_at=None
     ).first()
 
-    day_start, day_end = _day_bounds_utc(plan_date)
+    day_start, day_end = local_day_bounds_utc(plan_date, user_tz)
     blocks = (
         ScheduleBlock.query.filter(
             ScheduleBlock.user_id == user_id,
@@ -660,6 +664,7 @@ def apply_pattern_to_day(plan_date_str: str):
     plan.daily_goal_minutes = pattern.target_minutes
     db.session.flush()
 
+    user_tz = get_user_zone(g.current_user)
     created_blocks = []
     for slot in pattern.template_slots or []:
         start_hhmm = str(slot.get("start_time") or "")
@@ -670,8 +675,12 @@ def apply_pattern_to_day(plan_date_str: str):
         try:
             sh, sm = [int(x) for x in start_hhmm.split(":")[:2]]
             eh, em = [int(x) for x in end_hhmm.split(":")[:2]]
-            start_dt = datetime.combine(plan_date, time(sh, sm), tzinfo=timezone.utc)
-            end_dt = datetime.combine(plan_date, time(eh, em), tzinfo=timezone.utc)
+            start_dt = datetime.combine(plan_date, time(sh, sm), tzinfo=user_tz).astimezone(
+                timezone.utc
+            )
+            end_dt = datetime.combine(plan_date, time(eh, em), tzinfo=user_tz).astimezone(
+                timezone.utc
+            )
         except (ValueError, TypeError):
             continue
         if end_dt <= start_dt:
@@ -727,7 +736,8 @@ def suggest_tasks_for_day(plan_date_str: str):
     except ValueError as exc:
         return _bad_request(str(exc))
 
-    day_start, day_end = _day_bounds_utc(plan_date)
+    user_tz = get_user_zone(g.current_user)
+    day_start, day_end = local_day_bounds_utc(plan_date, user_tz)
     blocks = (
         ScheduleBlock.query.filter(
             ScheduleBlock.user_id == user_id,
@@ -739,7 +749,7 @@ def suggest_tasks_for_day(plan_date_str: str):
         .all()
     )
 
-    # Identify open flexible windows OR free gaps between 07:00 and 22:00 UTC
+    # Identify open flexible windows OR free gaps between 07:00 and 22:00 in user's local timezone
     windows = []
     for b in blocks:
         if b.block_kind == "flexible_window" and b.status == "planned":
@@ -754,8 +764,12 @@ def suggest_tasks_for_day(plan_date_str: str):
             )
 
     if not windows:
-        cursor = datetime.combine(plan_date, time(7, 0), tzinfo=timezone.utc)
-        end_of_day = datetime.combine(plan_date, time(22, 0), tzinfo=timezone.utc)
+        cursor = datetime.combine(plan_date, time(7, 0), tzinfo=user_tz).astimezone(
+            timezone.utc
+        )
+        end_of_day = datetime.combine(plan_date, time(22, 0), tzinfo=user_tz).astimezone(
+            timezone.utc
+        )
         for b in blocks:
             if b.start_at > cursor:
                 gap_mins = int((min(b.start_at, end_of_day) - cursor).total_seconds() // 60)
@@ -870,9 +884,14 @@ def create_schedule_block():
     user_id = g.current_user.id
     data = request.get_json(silent=True) or {}
 
+    user_tz = get_user_zone(g.current_user)
     try:
-        start_at = parse_iso_datetime(data.get("start_at"), "start_at")
-        end_at = parse_iso_datetime(data.get("end_at"), "end_at")
+        start_at = parse_iso_datetime_in_tz(
+            data.get("start_at"), "start_at", default_tz=user_tz
+        )
+        end_at = parse_iso_datetime_in_tz(
+            data.get("end_at"), "end_at", default_tz=user_tz
+        )
         if not start_at or not end_at:
             return _bad_request("start_at and end_at are required.")
         if end_at <= start_at:
@@ -970,6 +989,7 @@ def update_schedule_block(block_id: uuid.UUID):
         return jsonify({"error": "Schedule block not found."}), 404
 
     data = request.get_json(silent=True) or {}
+    user_tz = get_user_zone(g.current_user)
     try:
         if "title" in data:
             title = (data["title"] or "").strip()
@@ -994,12 +1014,12 @@ def update_schedule_block(block_id: uuid.UUID):
                 return _bad_request(f"status must be one of {BLOCK_STATUSES}.")
             block.status = status
         new_start = (
-            parse_iso_datetime(data["start_at"], "start_at")
+            parse_iso_datetime_in_tz(data["start_at"], "start_at", default_tz=user_tz)
             if "start_at" in data
             else block.start_at
         )
         new_end = (
-            parse_iso_datetime(data["end_at"], "end_at")
+            parse_iso_datetime_in_tz(data["end_at"], "end_at", default_tz=user_tz)
             if "end_at" in data
             else block.end_at
         )
@@ -1034,9 +1054,14 @@ def delete_schedule_block(block_id: uuid.UUID):
 def calendar_events():
     """Unified FullCalendar feed separating time blocks from deadlines and revision dates."""
     user_id = g.current_user.id
+    user_tz = get_user_zone(g.current_user)
     try:
-        start_dt = parse_iso_datetime(request.args.get("start"), "start")
-        end_dt = parse_iso_datetime(request.args.get("end"), "end")
+        start_dt = parse_iso_datetime_in_tz(
+            request.args.get("start"), "start", default_tz=user_tz
+        )
+        end_dt = parse_iso_datetime_in_tz(
+            request.args.get("end"), "end", default_tz=user_tz
+        )
     except ValueError as exc:
         return _bad_request(str(exc))
 
@@ -1045,6 +1070,9 @@ def calendar_events():
         start_dt = now - timedelta(days=30)
     if not end_dt:
         end_dt = now + timedelta(days=45)
+
+    start_local_date = start_dt.astimezone(user_tz).date()
+    end_local_date = end_dt.astimezone(user_tz).date()
 
     events = []
 
@@ -1101,7 +1129,7 @@ def calendar_events():
             {
                 "id": f"task:{t.id}",
                 "title": f"Due: {t.title}",
-                "start": t.due_at.date().isoformat(),
+                "start": t.due_at.astimezone(user_tz).date().isoformat(),
                 "allDay": True,
                 "editable": False,
                 "backgroundColor": "#FAECE9",
@@ -1129,7 +1157,7 @@ def calendar_events():
             {
                 "id": f"assessment:{a.id}",
                 "title": f"Exam/Assess: {a.title}",
-                "start": a.due_at.date().isoformat(),
+                "start": a.due_at.astimezone(user_tz).date().isoformat(),
                 "allDay": True,
                 "editable": False,
                 "backgroundColor": "#E9AFA3",
@@ -1150,8 +1178,8 @@ def calendar_events():
         Topic.deleted_at.is_(None),
         Topic.revision_status.in_(("due", "scheduled")),
         Topic.next_revision_date.is_not(None),
-        Topic.next_revision_date >= start_dt.date(),
-        Topic.next_revision_date <= end_dt.date(),
+        Topic.next_revision_date >= start_local_date,
+        Topic.next_revision_date <= end_local_date,
     ).all()
     for r in revisions:
         events.append(

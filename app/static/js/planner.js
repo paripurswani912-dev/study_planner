@@ -166,8 +166,8 @@
     }
     blocksListEl.innerHTML = blocks
       .map((b) => {
-        const startHHMM = b.start_at.slice(11, 16);
-        const endHHMM = b.end_at.slice(11, 16);
+        const startHHMM = window.StudyTime.formatLocalTime(b.start_at);
+        const endHHMM = window.StudyTime.formatLocalTime(b.end_at);
         const kindBadge = b.is_fixed ? "pill-neutral" : b.block_kind === "flexible_window" ? "pill-petal" : "pill-blue";
         return `
           <div class="schedule-row" data-block-id="${esc(b.id)}">
@@ -235,7 +235,7 @@
     unscheduledEl.querySelectorAll(".js-quick-sched").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const mins = Number(btn.dataset.mins || 45);
-        const start = new Date(`${dateInput.value}T18:00:00Z`);
+        const start = new Date(window.StudyTime.localDateTimeToISO(dateInput.value, "18:00"));
         const end = new Date(start.getTime() + mins * 60000);
         await apiJson("/api/v1/schedule-blocks", {
           method: "POST",
@@ -259,7 +259,7 @@
       .map(
         (s) => `
         <div style="margin-bottom:10px;">
-          <div class="card-subtitle"><strong>${esc(s.window_source)}</strong> (${esc(s.start_at.slice(11, 16))}–${esc(s.end_at.slice(11, 16))}, ${s.available_minutes}m)</div>
+          <div class="card-subtitle"><strong>${esc(s.window_source)}</strong> (${esc(window.StudyTime.formatLocalTime(s.start_at))}–${esc(window.StudyTime.formatLocalTime(s.end_at))}, ${s.available_minutes}m)</div>
           ${s.recommended_tasks
             .map(
               (m) => `
@@ -296,10 +296,10 @@
     const user = await window.StudyAuth.ensureAuthenticated();
     if (!user) return;
 
-    dateInput.value = new Date().toISOString().slice(0, 10);
+    dateInput.value = window.StudyTime.localDateISO();
     dateInput.addEventListener("change", () => loadDay());
     document.getElementById("planner-today-btn").addEventListener("click", () => {
-      dateInput.value = new Date().toISOString().slice(0, 10);
+      dateInput.value = window.StudyTime.localDateISO();
       loadDay();
     });
 
@@ -408,8 +408,8 @@
             title: document.getElementById("blk-title").value.trim(),
             block_kind: document.getElementById("blk-kind").value,
             energy_level: document.getElementById("blk-energy").value,
-            start_at: `${d}T${document.getElementById("blk-start").value}:00Z`,
-            end_at: `${d}T${document.getElementById("blk-end").value}:00Z`,
+            start_at: window.StudyTime.localDateTimeToISO(d, document.getElementById("blk-start").value),
+            end_at: window.StudyTime.localDateTimeToISO(d, document.getElementById("blk-end").value),
           }),
         });
         e.target.reset();

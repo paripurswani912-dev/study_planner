@@ -23,6 +23,7 @@ from app.auth.security import (
 from app.extensions import db, limiter
 from app.models.user import User, UserSession, utc_now
 from app.services.academics import ensure_default_tracks
+from app.services.timeutils import validate_timezone_name
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -311,10 +312,10 @@ def update_me():
         user.display_name = display_name[:120]
 
     if "timezone" in data:
-        tz = (data["timezone"] or "").strip()
-        if not tz:
-            return jsonify({"error": "timezone cannot be empty."}), 400
-        user.timezone = tz[:64]
+        try:
+            user.timezone = validate_timezone_name(data["timezone"] or "")[:64]
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
 
     if "daily_study_goal_minutes" in data:
         try:

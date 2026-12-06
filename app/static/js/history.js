@@ -85,7 +85,7 @@
         <table class="topic-table">
           <thead>
             <tr>
-              <th>Started (UTC)</th>
+              <th>Started</th>
               <th>Track / Subject / Topic</th>
               <th>Mode</th>
               <th>Status</th>
@@ -100,7 +100,7 @@
               .map(
                 (s) => `
               <tr data-id="${esc(s.id)}">
-                <td class="mono">${esc(s.started_at.slice(0, 16).replace("T", " "))}</td>
+                <td class="mono">${esc(window.StudyTime.formatLocalDateTime(s.started_at))}</td>
                 <td>
                   <span class="pill pill-neutral">${esc(s.track_name || "General")}</span>
                   ${s.subject_name ? `<strong> ${esc(s.subject_name)}</strong>` : ""}

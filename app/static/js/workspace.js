@@ -159,7 +159,7 @@
                     </td>
                     <td class="mono">${a.score !== null ? esc(a.score) : "—"}${a.max_score !== null ? ` / ${esc(a.max_score)}` : ""}</td>
                     <td class="mono">${a.accuracy_pct !== null ? `${esc(a.accuracy_pct)}%` : "—"}</td>
-                    <td class="mono">${a.due_at ? esc(a.due_at.slice(0, 10)) : a.scheduled_at ? esc(a.scheduled_at.slice(0, 10)) : "—"}</td>
+                    <td class="mono">${a.due_at ? esc(window.StudyTime.formatLocalDate(a.due_at)) : a.scheduled_at ? esc(window.StudyTime.formatLocalDate(a.scheduled_at)) : "—"}</td>
                     <td>
                       <button type="button" class="btn btn-sm btn-danger-soft js-assess-del">Delete</button>
                     </td>
@@ -218,7 +218,7 @@
               subject_id: subjectId || null,
               title: document.getElementById("assess-title").value.trim(),
               assessment_type: document.getElementById("assess-type").value,
-              due_at: dueDate ? `${dueDate}T18:00:00Z` : null,
+              due_at: dueDate ? window.StudyTime.localDateTimeToISO(dueDate, "23:59") : null,
               score: document.getElementById("assess-score").value || null,
               max_score: document.getElementById("assess-max").value || null,
               accuracy_pct: document.getElementById("assess-acc").value || null,

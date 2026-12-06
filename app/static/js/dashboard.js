@@ -146,7 +146,7 @@
     const deadlines = data.deadlines || [];
     if (deadlines.length > 0) {
       document.getElementById("card-deadline-value").textContent = deadlines[0].title;
-      document.getElementById("card-deadline-meta").innerHTML = `<span class="pill pill-petal">${esc(deadlines[0].due_at.slice(0, 10))}</span> ${esc(deadlines[0].track_slug || "general")}`;
+      document.getElementById("card-deadline-meta").innerHTML = `<span class="pill pill-petal">${esc(deadlines[0].local_due_date || window.StudyTime.formatLocalDate(deadlines[0].due_at))}</span> ${esc(deadlines[0].track_slug || "general")}`;
     } else {
       document.getElementById("card-deadline-value").textContent = "None Upcoming";
       document.getElementById("card-deadline-meta").innerHTML = `<span class="pill pill-petal">All clear</span>`;
@@ -171,7 +171,7 @@
         .map(
           (b) => `
           <div class="schedule-row">
-            <span><strong class="mono">${esc(b.start_at.slice(11, 16))}</strong> ${esc(b.title)}</span>
+            <span><strong class="mono">${esc(window.StudyTime.formatLocalTime(b.start_at))}</strong> ${esc(b.title)}</span>
             <span class="pill ${b.status === "completed" ? "pill-blue" : b.block_kind === "flexible_window" ? "pill-petal" : "pill-neutral"}">${esc(b.status)}</span>
           </div>
         `
@@ -190,7 +190,7 @@
           <div class="task-row">
             <div>
               <strong>${esc(t.title)}</strong>
-              <div class="card-subtitle">${esc(t.track_slug || "general")} • ${esc(t.energy_level)} energy ${t.due_at ? `• due ${esc(t.due_at.slice(0, 10))}` : ""}</div>
+              <div class="card-subtitle">${esc(t.track_slug || "general")} • ${esc(t.energy_level)} energy ${t.due_at ? `• due ${esc(window.StudyTime.formatLocalDate(t.due_at))}` : ""}</div>
             </div>
             <span class="pill ${t.priority >= 3 ? "pill-blush" : "pill-petal"}">P${esc(t.priority)}</span>
           </div>
@@ -209,7 +209,7 @@
           (d) => `
           <div class="task-row">
             <span>${esc(d.title)}</span>
-            <span class="pill pill-petal mono">${esc(d.due_at.slice(0, 10))}</span>
+            <span class="pill pill-petal mono">${esc(d.local_due_date || window.StudyTime.formatLocalDate(d.due_at))}</span>
           </div>
         `
         )

@@ -79,7 +79,7 @@
       metaLineEl.textContent = `Countdown • Elapsed ${formatHHMMSS(elapsed)} / ${formatHHMMSS(activeSession.planned_duration_seconds)}`;
     } else {
       clockEl.textContent = formatHHMMSS(elapsed);
-      metaLineEl.textContent = `Stopwatch • Started ${activeSession.started_at.slice(11, 16)} UTC`;
+      metaLineEl.textContent = `Stopwatch • Started ${window.StudyTime.formatLocalTime(activeSession.started_at)}`;
     }
   }
 
@@ -150,7 +150,7 @@
   }
 
   async function loadContextOptions() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = window.StudyTime.localDateISO();
     await Promise.all([
       loadSubjects(trackSelect.value, subjectSelect),
       loadSubjects(manTrackSelect.value, manSubjectSelect),
@@ -167,7 +167,7 @@
             `<option value="">-- None --</option>` +
             (d.blocks || [])
               .filter((b) => b.status === "planned")
-              .map((b) => `<option value="${esc(b.id)}">${esc(b.start_at.slice(11, 16))} ${esc(b.title)}</option>`)
+              .map((b) => `<option value="${esc(b.id)}">${esc(window.StudyTime.formatLocalTime(b.start_at))} ${esc(b.title)}</option>`)
               .join("");
         })
         .catch(() => {}),

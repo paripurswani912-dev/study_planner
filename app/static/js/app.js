@@ -1,5 +1,52 @@
-/* Study Planner — Shell UI, Auth Pages, Mobile Nav & Three-Panel Drill-Down */
+/* Study Planner — Shell UI, Auth Pages, Local Time Helpers & Three-Panel Drill-Down */
 (function () {
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function localDateISO(input) {
+    const d = input instanceof Date ? input : input ? new Date(input) : new Date();
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function localHHMM(input) {
+    const d = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function localDateTimeToISO(dateStr, timeStr) {
+    const [y, m, d] = String(dateStr).split("-").map(Number);
+    const [hh, mm] = String(timeStr || "00:00").split(":").map(Number);
+    const dt = new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+    return dt.toISOString();
+  }
+
+  function formatLocalTime(isoStr) {
+    return isoStr ? localHHMM(isoStr) : "";
+  }
+
+  function formatLocalDate(isoStr) {
+    return isoStr ? localDateISO(isoStr) : "";
+  }
+
+  function formatLocalDateTime(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${localDateISO(d)} ${localHHMM(d)}`;
+  }
+
+  window.StudyTime = {
+    localDateISO,
+    localHHMM,
+    localDateTimeToISO,
+    formatLocalTime,
+    formatLocalDate,
+    formatLocalDateTime,
+  };
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});

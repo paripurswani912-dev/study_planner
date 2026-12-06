@@ -47,7 +47,7 @@
     document.getElementById("cal-blk-title").value = opts.title || "";
     document.getElementById("cal-blk-kind").value = opts.block_kind || "planned_study";
     document.getElementById("cal-blk-energy").value = opts.energy_level || "medium";
-    document.getElementById("cal-blk-date").value = opts.date || new Date().toISOString().slice(0, 10);
+    document.getElementById("cal-blk-date").value = opts.date || window.StudyTime.localDateISO();
     document.getElementById("cal-blk-start").value = opts.start || "09:00";
     document.getElementById("cal-blk-end").value = opts.end || "10:30";
     modalTitleEl.textContent = opts.id ? "Edit Time Block" : "Create Time Block";
@@ -69,7 +69,7 @@
           <div class="task-row">
             <div style="min-width:0;">
               <strong>${esc(t.title)}</strong>
-              <div class="card-subtitle">${esc(t.energy_level)} • ${t.estimated_minutes || 45}m ${t.due_at ? `• due ${esc(t.due_at.slice(0, 10))}` : ""}</div>
+              <div class="card-subtitle">${esc(t.energy_level)} • ${t.estimated_minutes || 45}m ${t.due_at ? `• due ${esc(window.StudyTime.formatLocalDate(t.due_at))}` : ""}</div>
             </div>
             <button type="button" class="btn btn-secondary btn-sm js-cal-sched-task" data-id="${esc(t.id)}" data-title="${esc(t.title)}" data-energy="${esc(t.energy_level)}" data-mins="${t.estimated_minutes || 45}">Schedule</button>
           </div>
@@ -80,8 +80,8 @@
       unschedListEl.querySelectorAll(".js-cal-sched-task").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const mins = Number(btn.dataset.mins || 45);
-          const today = new Date().toISOString().slice(0, 10);
-          const start = new Date(`${today}T17:00:00Z`);
+          const today = window.StudyTime.localDateISO();
+          const start = new Date(window.StudyTime.localDateTimeToISO(today, "17:00"));
           const end = new Date(start.getTime() + mins * 60000);
           try {
             await apiJson("/api/v1/schedule-blocks", {
@@ -114,7 +114,7 @@
     const initialView = window.innerWidth < 768 ? "timeGridDay" : "timeGridWeek";
     calendar = new window.FullCalendar.Calendar(calEl, {
       initialView,
-      timeZone: "UTC",
+      timeZone: "local",
       height: "auto",
       nowIndicator: true,
       editable: true,
@@ -143,11 +143,13 @@
         }
       },
       select: (selectionInfo) => {
-        const startIso = selectionInfo.startStr;
-        const endIso = selectionInfo.endStr;
-        const datePart = startIso.slice(0, 10);
-        const startHHMM = startIso.length >= 16 ? startIso.slice(11, 16) : "09:00";
-        const endHHMM = endIso && endIso.length >= 16 ? endIso.slice(11, 16) : "10:30";
+        const datePart = window.StudyTime.localDateISO(selectionInfo.start);
+        const startHHMM = selectionInfo.allDay ? "09:00" : window.StudyTime.localHHMM(selectionInfo.start);
+        const endHHMM = selectionInfo.allDay
+          ? "10:30"
+          : window.StudyTime.localHHMM(
+              selectionInfo.end || new Date(selectionInfo.start.getTime() + 5400000)
+            );
         openBlockModal({ date: datePart, start: startHHMM, end: endHHMM });
       },
       eventDrop: async (info) => {
@@ -191,16 +193,16 @@
       eventClick: (info) => {
         const props = info.event.extendedProps || {};
         if (props.layer === "schedule_block") {
-          const startIso = info.event.start ? info.event.start.toISOString() : "";
-          const endIso = info.event.end ? info.event.end.toISOString() : "";
+          const startDt = info.event.start;
+          const endDt = info.event.end || new Date(startDt.getTime() + 3600000);
           openBlockModal({
             id: props.record_id,
             title: info.event.title,
             block_kind: props.block_kind,
             energy_level: props.energy_level,
-            date: startIso.slice(0, 10),
-            start: startIso.slice(11, 16),
-            end: endIso.slice(11, 16),
+            date: window.StudyTime.localDateISO(startDt),
+            start: window.StudyTime.localHHMM(startDt),
+            end: window.StudyTime.localHHMM(endDt),
           });
           return;
         }
@@ -239,8 +241,8 @@
           title: document.getElementById("cal-blk-title").value.trim(),
           block_kind: document.getElementById("cal-blk-kind").value,
           energy_level: document.getElementById("cal-blk-energy").value,
-          start_at: `${d}T${document.getElementById("cal-blk-start").value}:00Z`,
-          end_at: `${d}T${document.getElementById("cal-blk-end").value}:00Z`,
+          start_at: window.StudyTime.localDateTimeToISO(d, document.getElementById("cal-blk-start").value),
+          end_at: window.StudyTime.localDateTimeToISO(d, document.getElementById("cal-blk-end").value),
         };
         if (blkId) {
           await apiJson(`/api/v1/schedule-blocks/${blkId}`, {

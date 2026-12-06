@@ -104,7 +104,7 @@
                 <td><span class="pill ${t.priority >= 3 ? "pill-blush" : "pill-blue"}">${PRIO_LABEL[t.priority] || "Med"}</span></td>
                 <td><span class="pill pill-petal">${esc(t.energy_level)}</span></td>
                 <td class="mono">${t.estimated_minutes ? `${esc(t.estimated_minutes)}m` : "—"}</td>
-                <td class="mono">${t.due_at ? esc(t.due_at.slice(0, 10)) : "—"}</td>
+                <td class="mono">${t.due_at ? esc(window.StudyTime.formatLocalDate(t.due_at)) : "—"}</td>
                 <td>
                   <select class="mini-select js-task-status">
                     ${["todo", "in_progress", "done", "cancelled"]
@@ -179,7 +179,7 @@
         const row = e.target.closest("tr");
         document.getElementById("sched-task-id").value = row.dataset.taskId;
         document.getElementById("sched-task-name").textContent = row.dataset.taskTitle;
-        document.getElementById("sched-date").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("sched-date").value = window.StudyTime.localDateISO();
         schedModal.classList.remove("hidden");
       });
     });
@@ -234,7 +234,7 @@
             priority: Number(document.getElementById("task-priority").value),
             energy_level: document.getElementById("task-energy").value,
             estimated_minutes: document.getElementById("task-est").value || null,
-            due_at: dueDate ? `${dueDate}T18:00:00Z` : null,
+            due_at: dueDate ? window.StudyTime.localDateTimeToISO(dueDate, "23:59") : null,
           }),
         });
         e.target.reset();
@@ -255,8 +255,8 @@
           body: JSON.stringify({
             task_id: document.getElementById("sched-task-id").value,
             block_kind: "planned_study",
-            start_at: `${d}T${st}:00Z`,
-            end_at: `${d}T${en}:00Z`,
+            start_at: window.StudyTime.localDateTimeToISO(d, st),
+            end_at: window.StudyTime.localDateTimeToISO(d, en),
           }),
         });
         schedModal.classList.add("hidden");

@@ -80,6 +80,9 @@ class BaseConfig:
             "S3_ACCESS_KEY_ID": os.getenv("S3_ACCESS_KEY_ID"),
             "S3_SECRET_ACCESS_KEY": os.getenv("S3_SECRET_ACCESS_KEY"),
             "S3_KEY_PREFIX": os.getenv("S3_KEY_PREFIX", "resources"),
+            "ALLOW_LOCAL_STORAGE_IN_PROD": _parse_bool(
+                os.getenv("ALLOW_LOCAL_STORAGE_IN_PROD"), False
+            ),
         }
 
     @classmethod
@@ -124,8 +127,29 @@ class TestingConfig(BaseConfig):
         return values
 
 
+def _is_weak_secret(value: str | None) -> bool:
+    """Return True if secret is missing, shorter than 32 bytes, or uses weak placeholders."""
+    if not value or len(value.encode("utf-8")) < 32:
+        return True
+    lowered = value.strip().lower()
+    weak_markers = (
+        "change-me",
+        "dev-only",
+        "test-only",
+        "smoke-test",
+        "replace-with",
+        "your-secret",
+        "insecure",
+    )
+    if any(marker in lowered for marker in weak_markers):
+        return True
+    if len(set(value)) < 8:
+        return True
+    return False
+
+
 class ProductionConfig(BaseConfig):
-    """Production configuration requiring explicit environment secrets."""
+    """Production configuration requiring explicit independent secrets and persistent storage."""
 
     APP_ENV = "production"
     COOKIE_SECURE = True
@@ -133,9 +157,8 @@ class ProductionConfig(BaseConfig):
     @classmethod
     def to_dict(cls) -> dict[str, Any]:
         values = super().to_dict()
-        secret_key = os.getenv("SECRET_KEY")
-        values["SECRET_KEY"] = secret_key
-        values["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", secret_key)
+        values["SECRET_KEY"] = os.getenv("SECRET_KEY")
+        values["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
         values["ALLOW_REGISTRATION"] = _parse_bool(
             os.getenv("ALLOW_REGISTRATION"), False
         )
@@ -146,26 +169,37 @@ class ProductionConfig(BaseConfig):
 
     @classmethod
     def validate(cls, config_values: dict[str, Any]) -> None:
-        """Fail fast if required production credentials are missing or unsafe."""
+        """Fail fast if required production credentials or persistent storage are missing/unsafe."""
         secret_key = config_values.get("SECRET_KEY")
-        if not secret_key or secret_key.startswith("change-me") or secret_key.startswith("dev-only"):
-            raise RuntimeError("SECRET_KEY must be set to a strong value in production.")
-        jwt_secret = config_values.get("JWT_SECRET_KEY")
-        if (
-            not jwt_secret
-            or jwt_secret.startswith("change-me")
-            or jwt_secret.startswith("dev-only")
-            or len(jwt_secret.encode("utf-8")) < 32
-        ):
+        if _is_weak_secret(secret_key):
             raise RuntimeError(
-                "JWT_SECRET_KEY must be set to a strong value (>=32 bytes) in production."
+                "SECRET_KEY must be set to a strong, non-placeholder value (>=32 bytes) in production."
+            )
+        jwt_secret = config_values.get("JWT_SECRET_KEY")
+        if _is_weak_secret(jwt_secret):
+            raise RuntimeError(
+                "JWT_SECRET_KEY must be set to a strong, non-placeholder value (>=32 bytes) in production."
+            )
+        if jwt_secret == secret_key:
+            raise RuntimeError(
+                "JWT_SECRET_KEY must be independent from SECRET_KEY in production."
             )
         db_uri = config_values.get("SQLALCHEMY_DATABASE_URI")
         if not db_uri:
             raise RuntimeError("DATABASE_URL must be set in production.")
         if not db_uri.startswith("postgresql+psycopg://"):
             raise RuntimeError("Production DATABASE_URL must target PostgreSQL.")
-        if (config_values.get("STORAGE_BACKEND") or "local").strip().lower() == "s3":
+
+        storage_backend = (config_values.get("STORAGE_BACKEND") or "local").strip().lower()
+        if storage_backend not in ("local", "s3"):
+            raise RuntimeError("STORAGE_BACKEND must be 's3' or 'local'.")
+        if storage_backend == "local" and not config_values.get(
+            "ALLOW_LOCAL_STORAGE_IN_PROD"
+        ):
+            raise RuntimeError(
+                "Production requires STORAGE_BACKEND=s3; ephemeral local storage is blocked unless ALLOW_LOCAL_STORAGE_IN_PROD=true."
+            )
+        if storage_backend == "s3":
             for required_key in (
                 "S3_BUCKET_NAME",
                 "S3_ACCESS_KEY_ID",

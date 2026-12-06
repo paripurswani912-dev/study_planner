@@ -25,7 +25,8 @@ RUN_PG_TESTS = os.getenv("RUN_PG_INTEGRATION_TESTS") == "1"
 
 
 def test_production_s3_config_validation(monkeypatch):
-    monkeypatch.setenv("SECRET_KEY", "a-strong-unique-production-secret-key-32b")
+    monkeypatch.setenv("SECRET_KEY", "prod-app-secret-8f2a9c4b71e04d65a9c8f11e2b3d4e5f")
+    monkeypatch.setenv("JWT_SECRET_KEY", "prod-jwt-secret-1d9e4f6a20c84b1793e5d7a1c4f8b290")
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@host:5432/db")
     monkeypatch.setenv("STORAGE_BACKEND", "s3")
     monkeypatch.delenv("S3_BUCKET_NAME", raising=False)

@@ -1,85 +1,129 @@
-"""Phase 5 REST endpoints: Dashboard Summary & Progress Analytics (Planned vs. Actual, Tracks, GATE Mocks, Weak Topics)."""
+"""Phase 5 REST endpoints: Dashboard Summary & Progress Analytics (Timezone-aware Planned vs. Actual)."""
 
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, g, jsonify, request
+from sqlalchemy import func
 
 from app.auth.security import require_auth
-from app.extensions import db
 from app.models.academics import Assessment, StudyTrack, Subject, Topic
 from app.models.planning import DailyPlan, ScheduleBlock, Task
 from app.models.tracking import StudySession
 from app.models.user import utc_now
-from app.services.academics import build_gate_rotation_payload, ensure_default_tracks, parse_int
+from app.services.academics import (
+    build_gate_rotation_payload,
+    ensure_default_tracks,
+    parse_int,
+)
+from app.services.timeutils import (
+    clip_interval_seconds_by_local_day,
+    get_user_zone,
+    local_date_range_bounds_utc,
+    local_day_bounds_utc,
+    user_today,
+)
 
 analytics_bp = Blueprint("analytics", __name__)
 
 
-def _utc_day_bounds(d: date) -> tuple[datetime, datetime]:
-    start = datetime.combine(d, time.min, tzinfo=timezone.utc)
-    return start, start + timedelta(days=1)
+def _session_window_end(session: StudySession, at_time: datetime) -> datetime:
+    """Return effective end timestamp for clipping a session across local calendar days."""
+    if session.ended_at:
+        return session.ended_at
+    if session.status in ("running", "paused"):
+        return at_time
+    elapsed = session.actual_duration_seconds or 0
+    return session.started_at + timedelta(seconds=elapsed)
 
 
 def _compute_planned_and_actual(
-    user_id: uuid.UUID, start_date: date, end_date: date, at_time: datetime
-) -> tuple[dict[date, float], dict[date, float], dict[uuid.UUID | None, int], dict[uuid.UUID | None, int], int]:
-    """Aggregate planned block minutes and actual session seconds per day, track, and subject."""
-    range_start = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
-    range_end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    user_id: uuid.UUID,
+    start_date: date,
+    end_date: date,
+    at_time: datetime,
+    user_tz: ZoneInfo,
+) -> tuple[
+    dict[date, float],
+    dict[date, float],
+    dict[uuid.UUID | None, int],
+    dict[uuid.UUID | None, int],
+    int,
+]:
+    """Aggregate planned block minutes and actual session seconds per local calendar day, track, and subject."""
+    range_start_utc, range_end_utc = local_date_range_bounds_utc(
+        start_date, end_date, user_tz
+    )
 
     blocks = ScheduleBlock.query.filter(
         ScheduleBlock.user_id == user_id,
         ScheduleBlock.deleted_at.is_(None),
         ScheduleBlock.block_kind != "break",
         ScheduleBlock.status != "skipped",
-        ScheduleBlock.start_at < range_end,
-        ScheduleBlock.end_at > range_start,
+        ScheduleBlock.start_at < range_end_utc,
+        ScheduleBlock.end_at > range_start_utc,
     ).all()
 
     sessions = StudySession.query.filter(
         StudySession.user_id == user_id,
         StudySession.deleted_at.is_(None),
         StudySession.status != "abandoned",
-        StudySession.started_at >= range_start,
-        StudySession.started_at < range_end,
+        StudySession.started_at < range_end_utc,
+        func.coalesce(StudySession.ended_at, at_time) > range_start_utc,
     ).all()
 
-    planned_by_day: dict[date, int] = {}
-    planned_by_track_secs: dict[uuid.UUID | None, int] = {}
+    planned_by_day_secs: dict[date, int] = {}
     for b in blocks:
-        b_day = b.start_at.astimezone(timezone.utc).date()
-        mins = b.duration_minutes
-        planned_by_day[b_day] = planned_by_day.get(b_day, 0) + mins
-        planned_by_track_secs[b.track_id] = (
-            planned_by_track_secs.get(b.track_id, 0) + mins * 60
+        split = clip_interval_seconds_by_local_day(
+            b.start_at, b.end_at, b.duration_minutes * 60, user_tz
         )
+        for day_key, secs in split.items():
+            if start_date <= day_key <= end_date:
+                planned_by_day_secs[day_key] = (
+                    planned_by_day_secs.get(day_key, 0) + secs
+                )
 
     actual_by_day: dict[date, int] = {}
     actual_by_track_secs: dict[uuid.UUID | None, int] = {}
     actual_by_subj_secs: dict[uuid.UUID | None, int] = {}
-    for s in sessions:
-        s_day = s.started_at.astimezone(timezone.utc).date()
-        secs = s.effective_elapsed_seconds(at_time)
-        actual_by_day[s_day] = actual_by_day.get(s_day, 0) + secs
-        actual_by_track_secs[s.track_id] = (
-            actual_by_track_secs.get(s.track_id, 0) + secs
-        )
-        if s.subject_id:
-            actual_by_subj_secs[s.subject_id] = (
-                actual_by_subj_secs.get(s.subject_id, 0) + secs
-            )
+    counted_sessions = 0
 
-    planned_hours_day = {d: round(m / 60.0, 2) for d, m in planned_by_day.items()}
-    actual_hours_day = {d: round(secs / 3600.0, 2) for d, secs in actual_by_day.items()}
+    for s in sessions:
+        total_secs = s.effective_elapsed_seconds(at_time)
+        win_end = _session_window_end(s, at_time)
+        split = clip_interval_seconds_by_local_day(
+            s.started_at, win_end, total_secs, user_tz
+        )
+        session_in_range_secs = 0
+        for day_key, secs in split.items():
+            if start_date <= day_key <= end_date:
+                actual_by_day[day_key] = actual_by_day.get(day_key, 0) + secs
+                session_in_range_secs += secs
+        if session_in_range_secs > 0:
+            counted_sessions += 1
+            actual_by_track_secs[s.track_id] = (
+                actual_by_track_secs.get(s.track_id, 0) + session_in_range_secs
+            )
+            if s.subject_id:
+                actual_by_subj_secs[s.subject_id] = (
+                    actual_by_subj_secs.get(s.subject_id, 0) + session_in_range_secs
+                )
+
+    planned_hours_day = {
+        d: round(secs / 3600.0, 2) for d, secs in planned_by_day_secs.items()
+    }
+    actual_hours_day = {
+        d: round(secs / 3600.0, 2) for d, secs in actual_by_day.items()
+    }
     return (
         planned_hours_day,
         actual_hours_day,
         actual_by_track_secs,
         actual_by_subj_secs,
-        len(sessions),
+        counted_sessions,
     )
 
 
@@ -88,11 +132,11 @@ def _compute_planned_and_actual(
 def dashboard_summary():
     """Return Pattern 1 Analytics Dashboard cards, charts, and study panels."""
     user_id = g.current_user.id
+    user_tz = get_user_zone(g.current_user)
     now = utc_now()
-    today = now.date()
+    today = user_today(user_tz, now)
     tracks = ensure_default_tracks(user_id)
 
-    # Today's plan + schedule blocks
     today_plan = DailyPlan.query.filter_by(
         user_id=user_id, plan_date=today, deleted_at=None
     ).first()
@@ -103,33 +147,45 @@ def dashboard_summary():
         else g.current_user.daily_study_goal_minutes
     )
 
-    today_start, today_end = _utc_day_bounds(today)
+    today_start_utc, today_end_utc = local_day_bounds_utc(today, user_tz)
     today_blocks = (
         ScheduleBlock.query.filter(
             ScheduleBlock.user_id == user_id,
             ScheduleBlock.deleted_at.is_(None),
-            ScheduleBlock.start_at < today_end,
-            ScheduleBlock.end_at > today_start,
+            ScheduleBlock.start_at < today_end_utc,
+            ScheduleBlock.end_at > today_start_utc,
         )
         .order_by(ScheduleBlock.start_at.asc())
         .all()
     )
-    today_planned_minutes = sum(
-        b.duration_minutes
-        for b in today_blocks
-        if b.block_kind != "break" and b.status != "skipped"
-    )
+
+    today_planned_seconds = 0
+    for b in today_blocks:
+        if b.block_kind == "break" or b.status == "skipped":
+            continue
+        split = clip_interval_seconds_by_local_day(
+            b.start_at, b.end_at, b.duration_minutes * 60, user_tz
+        )
+        today_planned_seconds += split.get(today, 0)
+    today_planned_minutes = int(round(today_planned_seconds / 60.0))
 
     today_sessions = StudySession.query.filter(
         StudySession.user_id == user_id,
         StudySession.deleted_at.is_(None),
         StudySession.status != "abandoned",
-        StudySession.started_at >= today_start,
-        StudySession.started_at < today_end,
+        StudySession.started_at < today_end_utc,
+        func.coalesce(StudySession.ended_at, now) > today_start_utc,
     ).all()
-    today_actual_seconds = sum(s.effective_elapsed_seconds(now) for s in today_sessions)
+    today_actual_seconds = 0
+    for s in today_sessions:
+        split = clip_interval_seconds_by_local_day(
+            s.started_at,
+            _session_window_end(s, now),
+            s.effective_elapsed_seconds(now),
+            user_tz,
+        )
+        today_actual_seconds += split.get(today, 0)
 
-    # Pending & Overdue Tasks
     pending_tasks = (
         Task.query.filter(
             Task.user_id == user_id,
@@ -141,14 +197,13 @@ def dashboard_summary():
     )
     overdue_tasks = [t for t in pending_tasks if t.due_at and t.due_at < now]
 
-    # Upcoming Assessments & Task Deadlines
     upcoming_assessments = (
         Assessment.query.filter(
             Assessment.user_id == user_id,
             Assessment.deleted_at.is_(None),
             Assessment.status.in_(("upcoming", "in_progress")),
             Assessment.due_at.is_not(None),
-            Assessment.due_at >= today_start,
+            Assessment.due_at >= today_start_utc,
         )
         .order_by(Assessment.due_at.asc())
         .limit(8)
@@ -159,25 +214,26 @@ def dashboard_summary():
             "kind": "assessment",
             "title": a.title,
             "due_at": a.due_at.isoformat(),
+            "local_due_date": a.due_at.astimezone(user_tz).date().isoformat(),
             "track_slug": a.track.slug if a.track else None,
             "assessment_type": a.assessment_type,
         }
         for a in upcoming_assessments
     ]
     for t in pending_tasks:
-        if t.due_at and t.due_at >= today_start:
+        if t.due_at and t.due_at >= today_start_utc:
             deadlines.append(
                 {
                     "kind": "task",
                     "title": t.title,
                     "due_at": t.due_at.isoformat(),
+                    "local_due_date": t.due_at.astimezone(user_tz).date().isoformat(),
                     "track_slug": t.track.slug if t.track else None,
                     "energy_level": t.energy_level,
                 }
             )
     deadlines.sort(key=lambda d: d["due_at"])
 
-    # Due Revisions (overdue + due today) + weak count
     rev_topics = Topic.query.filter_by(user_id=user_id, deleted_at=None).all()
     due_rev_count = 0
     overdue_rev_count = 0
@@ -192,7 +248,6 @@ def dashboard_summary():
             elif topic.next_revision_date == today or topic.revision_status == "due":
                 due_rev_count += 1
 
-    # 7-Day Planned vs. Actual Bar Series + Track Distribution Donut
     week_start = today - timedelta(days=6)
     (
         planned_day,
@@ -200,7 +255,7 @@ def dashboard_summary():
         actual_by_track_secs,
         _,
         _,
-    ) = _compute_planned_and_actual(user_id, week_start, today, now)
+    ) = _compute_planned_and_actual(user_id, week_start, today, now, user_tz)
 
     weekly_series = []
     for offset in range(7):
@@ -234,6 +289,7 @@ def dashboard_summary():
         jsonify(
             {
                 "today": today.isoformat(),
+                "timezone": str(user_tz),
                 "day_profile": day_profile,
                 "daily_goal_minutes": daily_goal_minutes,
                 "today_planned_minutes": today_planned_minutes,
@@ -263,15 +319,16 @@ def dashboard_summary():
 @analytics_bp.get("/analytics/overview")
 @require_auth
 def analytics_overview():
-    """Return multi-chart Progress Analytics dataset across N days."""
+    """Return multi-chart Progress Analytics dataset across N local calendar days."""
     user_id = g.current_user.id
+    user_tz = get_user_zone(g.current_user)
     try:
         days = parse_int(request.args.get("days", 14), "days", min_value=7, max_value=90) or 14
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     now = utc_now()
-    today = now.date()
+    today = user_today(user_tz, now)
     start_date = today - timedelta(days=days - 1)
     tracks = ensure_default_tracks(user_id)
 
@@ -281,7 +338,7 @@ def analytics_overview():
         actual_by_track_secs,
         actual_by_subj_secs,
         session_count,
-    ) = _compute_planned_and_actual(user_id, start_date, today, now)
+    ) = _compute_planned_and_actual(user_id, start_date, today, now, user_tz)
 
     daily_series = []
     total_planned_h = 0.0
@@ -318,9 +375,7 @@ def analytics_overview():
         for tr in tracks
     ]
 
-    subject_rows = (
-        Subject.query.filter_by(user_id=user_id, deleted_at=None).all()
-    )
+    subject_rows = Subject.query.filter_by(user_id=user_id, deleted_at=None).all()
     subject_map = {s.id: s for s in subject_rows}
     by_subject = []
     for sid, secs in sorted(actual_by_subj_secs.items(), key=lambda item: item[1], reverse=True):
@@ -359,7 +414,7 @@ def analytics_overview():
                     "score": float(m.score) if m.score is not None else None,
                     "max_score": float(m.max_score) if m.max_score is not None else None,
                     "accuracy_pct": float(m.accuracy_pct) if m.accuracy_pct is not None else None,
-                    "date": m.updated_at.date().isoformat(),
+                    "date": m.updated_at.astimezone(user_tz).date().isoformat(),
                 }
             )
 
@@ -393,6 +448,8 @@ def analytics_overview():
         jsonify(
             {
                 "range_days": days,
+                "today": today.isoformat(),
+                "timezone": str(user_tz),
                 "totals": {
                     "planned_hours": round(total_planned_h, 2),
                     "actual_hours": round(total_actual_h, 2),
