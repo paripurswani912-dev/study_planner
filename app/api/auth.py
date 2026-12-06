@@ -22,6 +22,7 @@ from app.auth.security import (
 )
 from app.extensions import db, limiter
 from app.models.user import User, UserSession, utc_now
+from app.services.academics import ensure_default_tracks
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -136,6 +137,7 @@ def register():
 
     session, raw_refresh = _create_device_session(user, device_id, device_name)
     db.session.commit()
+    ensure_default_tracks(user.id)
 
     access_token = create_access_token(user.id, session.id)
     response = make_response(
@@ -178,6 +180,7 @@ def login():
 
     session, raw_refresh = _create_device_session(user, device_id, device_name)
     db.session.commit()
+    ensure_default_tracks(user.id)
 
     access_token = create_access_token(user.id, session.id)
     response = make_response(

@@ -10,72 +10,75 @@ web_bp = Blueprint("web", __name__)
 
 WORKSPACE_META = {
     "gate": {
+        "track_slug": "gate",
         "title": "GATE Manager",
         "nav_key": "gate",
-        "panel_heading": "GATE Subjects & Rotation",
-        "subtitle": "Daily Math Anchor + Rotating Subject • Independent Concept & PYQ Tracking",
-        "sample_items": [
-            {"id": "overview", "label": "Overview & Math Anchor", "meta": "Phase 2"},
-            {"id": "math", "label": "Engineering & Discrete Math", "meta": "Daily Anchor"},
-            {"id": "os", "label": "Operating Systems", "meta": "Concept / PYQ"},
-            {"id": "algo", "label": "Algorithms & Data Structures", "meta": "Concept / PYQ"},
-            {"id": "dbms", "label": "DBMS", "meta": "Concept / PYQ"},
+        "panel_heading": "GATE Subjects",
+        "item_noun": "Subject",
+        "overview_label": "Overview & Math Anchor",
+        "subtitle": "Daily Mathematics Anchor + Rotating Subject • Independent Concept & PYQ Tracking",
+        "assessment_types": [
+            {"value": "gate_mock", "label": "GATE Mock Test"},
+            {"value": "gate_pyq_test", "label": "GATE PYQ Set / Test"},
         ],
     },
     "college": {
+        "track_slug": "college",
         "title": "College Manager",
         "nav_key": "college",
         "panel_heading": "Semesters & Courses",
+        "item_noun": "Course",
+        "overview_label": "All Exams & Assignments",
         "subtitle": "Syllabus Units, Credits, Assignments & Examination Deadlines",
-        "sample_items": [
-            {"id": "deadlines", "label": "Upcoming Exams & Assignments", "meta": "Phase 2"},
-            {"id": "courses", "label": "Active Semester Courses", "meta": "Credits & Units"},
+        "assessment_types": [
+            {"value": "college_assignment", "label": "Assignment / Lab"},
+            {"value": "college_exam", "label": "Examination / Quiz"},
         ],
     },
     "ai": {
+        "track_slug": "ai_learning",
         "title": "AI Learning Manager",
         "nav_key": "ai",
-        "panel_heading": "AI Domains & Projects",
+        "panel_heading": "AI Domains",
+        "item_noun": "Domain",
+        "overview_label": "Projects & Milestones",
         "subtitle": "Foundations, Deep Learning, LLMs & Agents, Projects & Papers",
-        "sample_items": [
-            {"id": "foundations", "label": "Math & ML Foundations", "meta": "Concepts"},
-            {"id": "llms", "label": "LLMs & Agent Systems", "meta": "Concepts & Labs"},
-            {"id": "projects", "label": "Projects & Benchmarks", "meta": "Portfolio"},
+        "assessment_types": [
+            {"value": "ai_project", "label": "AI Project / Experiment"},
         ],
     },
     "internship": {
+        "track_slug": "internship_prep",
         "title": "Internship Prep",
         "nav_key": "internship",
         "panel_heading": "Prep Categories",
+        "item_noun": "Category",
+        "overview_label": "OAs & Mock Interviews",
         "subtitle": "DSA & Coding, Core CS, System Design, Resume, OAs & Interviews",
-        "sample_items": [
-            {"id": "dsa", "label": "DSA & Problem Solving", "meta": "Practice"},
-            {"id": "core", "label": "Core CS Fundamentals", "meta": "Concepts"},
-            {"id": "sysdesign", "label": "System Design", "meta": "Architecture"},
-            {"id": "interviews", "label": "OAs & Mock Interviews", "meta": "Assessments"},
+        "assessment_types": [
+            {"value": "internship_oa", "label": "Online Assessment (OA)"},
+            {"value": "internship_interview", "label": "Mock / Live Interview"},
         ],
     },
     "revisions": {
+        "track_slug": "revisions",
         "title": "Revision Manager",
         "nav_key": "revisions",
         "panel_heading": "Revision Queues",
-        "subtitle": "User-Controlled Revision Dates, Weak Topics & Revision History",
-        "sample_items": [
-            {"id": "due", "label": "Due & Overdue Revisions", "meta": "Phase 4"},
-            {"id": "weak", "label": "Weak-Topic Focus Queue", "meta": "Flagged"},
-            {"id": "history", "label": "Completed Revision Logs", "meta": "History"},
-        ],
+        "item_noun": "Queue",
+        "overview_label": "Due & Scheduled Revisions",
+        "subtitle": "User-Controlled Revision Dates, Weak Topics & Revision History (Phase 4)",
+        "assessment_types": [],
     },
     "resources": {
+        "track_slug": "resources",
         "title": "Resource Library",
         "nav_key": "resources",
-        "panel_heading": "Folders & Resource Types",
-        "subtitle": "Notes, Links, PDFs & Documents (Persistent Object Storage)",
-        "sample_items": [
-            {"id": "all", "label": "All Saved Resources", "meta": "Phase 5"},
-            {"id": "notes", "label": "Markdown Study Notes", "meta": "Notes"},
-            {"id": "pdfs", "label": "PDFs & Documents", "meta": "Uploads"},
-        ],
+        "panel_heading": "Resource Folders",
+        "item_noun": "Folder",
+        "overview_label": "All Saved Resources",
+        "subtitle": "Notes, Links, PDFs & Documents (Phase 5)",
+        "assessment_types": [],
     },
 }
 
@@ -89,10 +92,8 @@ def dashboard_page():
 
 @web_bp.get("/workspace/<string:track_key>")
 def workspace_page(track_key: str):
-    """Render Pattern 2: OneNote-inspired Three-Panel Workspace shell."""
-    meta = WORKSPACE_META.get(track_key)
-    if not meta:
-        meta = WORKSPACE_META["gate"]
+    """Render Pattern 2: OneNote-inspired Three-Panel Workspace."""
+    meta = WORKSPACE_META.get(track_key, WORKSPACE_META["gate"])
     return render_template(
         "workspace.html",
         active_nav=meta["nav_key"],
@@ -103,25 +104,25 @@ def workspace_page(track_key: str):
 
 @web_bp.get("/revisions")
 def revisions_page():
-    """Render Revision Manager three-panel shell."""
     meta = WORKSPACE_META["revisions"]
     return render_template(
-        "workspace.html",
+        "module_stub.html",
         active_nav=meta["nav_key"],
         page_title=meta["title"],
-        workspace=meta,
+        phase_label="Phase 4",
+        description=meta["subtitle"],
     )
 
 
 @web_bp.get("/resources")
 def resources_page():
-    """Render Resource Library three-panel shell."""
     meta = WORKSPACE_META["resources"]
     return render_template(
-        "workspace.html",
+        "module_stub.html",
         active_nav=meta["nav_key"],
         page_title=meta["title"],
-        workspace=meta,
+        phase_label="Phase 5",
+        description=meta["subtitle"],
     )
 
 

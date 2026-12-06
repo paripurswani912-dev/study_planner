@@ -1,22 +1,75 @@
 {% extends "base_app.html" %}
 
 {% block content %}
-<div id="workspace-shell" class="workspace-shell">
+<div
+  id="workspace-shell"
+  class="workspace-shell"
+  data-dynamic="true"
+  data-track-slug="{{ workspace.track_slug }}"
+  data-item-noun="{{ workspace.item_noun }}"
+  data-overview-label="{{ workspace.overview_label }}"
+  data-assessment-types='{{ workspace.assessment_types | tojson }}'
+>
   <!-- Panel 2: OneNote-Inspired Secondary Navigation -->
   <aside class="mid-panel" aria-label="{{ workspace.panel_heading }}">
-    <h2 class="mid-panel-title">{{ workspace.panel_heading }}</h2>
-    <div class="mid-list">
-      {% for item in workspace.sample_items %}
-      <button
-        type="button"
-        class="mid-item {% if loop.first %}active{% endif %}"
-        data-label="{{ item.label }}"
-        data-meta="{{ item.meta }}"
-      >
-        <span>{{ item.label }}</span>
-        <span class="mid-item-meta">{{ item.meta }}</span>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <h2 class="mid-panel-title">{{ workspace.panel_heading }}</h2>
+      <button id="toggle-add-subject-btn" type="button" class="btn btn-primary btn-sm">
+        + {{ workspace.item_noun }}
       </button>
-      {% endfor %}
+    </div>
+
+    {% if workspace.track_slug == 'college' %}
+    <div class="form-field" style="margin: 6px 0 2px;">
+      <select id="semester-filter" class="mini-select" aria-label="Filter by semester">
+        <option value="">All Semesters</option>
+      </select>
+    </div>
+    {% endif %}
+
+    <!-- Inline Add Subject Form -->
+    <form id="add-subject-form" class="card hidden" style="padding: 12px; margin-top: 4px;">
+      <div class="form-field">
+        <label class="form-label" for="subj-name">{{ workspace.item_noun }} Name</label>
+        <input class="form-input" id="subj-name" required placeholder="e.g., Operating Systems">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="subj-code">Code (optional)</label>
+        <input class="form-input" id="subj-code" placeholder="e.g., GATE-OS / CS401">
+      </div>
+      {% if workspace.track_slug == 'college' %}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-field">
+          <label class="form-label" for="subj-semester">Semester</label>
+          <input class="form-input" id="subj-semester" placeholder="Sem 6">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="subj-credits">Credits</label>
+          <input class="form-input" id="subj-credits" type="number" step="0.5" min="0" placeholder="4.0">
+        </div>
+      </div>
+      {% elif workspace.track_slug == 'gate' %}
+      <div class="form-field">
+        <label class="form-label" for="subj-weightage">GATE Weightage (Marks)</label>
+        <input class="form-input" id="subj-weightage" type="number" step="0.5" min="0" max="100" placeholder="9">
+      </div>
+      {% else %}
+      <div class="form-field">
+        <label class="form-label" for="subj-category">Category / Focus</label>
+        <input class="form-input" id="subj-category" placeholder="e.g., Core / Practice">
+      </div>
+      {% endif %}
+      <div style="display:flex; gap:6px; justify-content:flex-end;">
+        <button id="cancel-add-subject-btn" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </div>
+    </form>
+
+    <div id="mid-list" class="mid-list">
+      <button type="button" class="mid-item active" data-mode="overview">
+        <span>{{ workspace.overview_label }}</span>
+        <span class="mid-item-meta">Summary</span>
+      </button>
     </div>
   </aside>
 
@@ -26,34 +79,13 @@
       ← Back to {{ workspace.panel_heading }}
     </button>
 
-    <div class="central-sheet">
-      <div class="card-header">
-        <div>
-          <h2 id="workspace-detail-title" class="card-title" style="font-size: 18px; color: var(--color-indigo);">
-            {{ workspace.sample_items[0].label }}
-          </h2>
-          <div id="workspace-detail-meta" class="card-subtitle">{{ workspace.subtitle }}</div>
-        </div>
-        <span class="pill pill-petal">3-Panel Shell Ready</span>
-      </div>
+    <div id="workspace-error" class="alert-banner alert-error" role="alert"></div>
 
-      <div style="display: grid; gap: 12px; margin-top: 16px;">
-        <div>
-          <div class="card-subtitle" style="margin-bottom: 4px;">Concept / Lecture Completion (Independent)</div>
-          <div class="progress-track"><div class="progress-fill-blue" style="width: 0%;"></div></div>
-        </div>
-        <div>
-          <div class="card-subtitle" style="margin-bottom: 4px;">PYQ / Practice Completion (Independent)</div>
-          <div class="progress-track"><div class="progress-fill-blush" style="width: 0%;"></div></div>
-        </div>
-      </div>
-
-      <p style="margin-top: 18px; color: var(--text-secondary);">
-        This OneNote-inspired three-panel workspace shell is wired to your authenticated session and adapts to a
-        drill-down stack view on mobile screens. Domain CRUD (subjects, independent topic status tracking,
-        confidence, weak-topic flags, and assessments) is added in <strong>Phase 2</strong>.
-      </p>
+    <div id="central-content" class="central-sheet">
+      <p style="color: var(--text-secondary); margin: 0;">Loading workspace...</p>
     </div>
   </main>
 </div>
+
+<script src="/static/js/workspace.js"></script>
 {% endblock %}

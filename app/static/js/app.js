@@ -117,7 +117,7 @@
     }
 
     const workspaceShell = document.getElementById("workspace-shell");
-    if (workspaceShell) {
+    if (workspaceShell && workspaceShell.dataset.dynamic !== "true") {
       const midItems = workspaceShell.querySelectorAll(".mid-item");
       const detailTitle = document.getElementById("workspace-detail-title");
       const detailMeta = document.getElementById("workspace-detail-meta");
