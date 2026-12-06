@@ -34,6 +34,29 @@ Personal, cloud-connected Study Management System (PWA) built with Python, Flask
 
 ---
 
+## Mini Desktop App Mode (Windows Laptop)
+
+You can run Study Planner as a standalone mini desktop app without manually starting a terminal:
+
+1. **Install desktop dependencies** (Waitress WSGI + PyWebView)
+   ```powershell
+   .\.venv\Scripts\pip.exe install -r requirements-desktop.txt
+   ```
+2. **Launch the mini desktop app directly**
+   ```powershell
+   .\.venv\Scripts\pythonw.exe desktop_app.py
+   ```
+   - Starts local Docker PostgreSQL (`study_planner_postgres`) if stopped, runs `flask db upgrade`, serves the app via Waitress on `127.0.0.1:5175`, and opens a standalone **Study Planner** window (`%LOCALAPPDATA%\StudyPlanner\webview` persists login & IndexedDB offline state).
+   - Prefer Edge/Chrome app-window mode? Run `.\.venv\Scripts\pythonw.exe desktop_app.py --mode browser-app`.
+   - Point at a cloud-deployed instance instead? Run `.\.venv\Scripts\pythonw.exe desktop_app.py --remote-url https://your-app-url`.
+3. **Create a Windows Desktop & Start Menu Shortcut ("Study Planner")**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\install_desktop_shortcut.ps1
+   ```
+   Or open `http://127.0.0.1:5000` (or your cloud HTTPS URL) in Microsoft Edge / Google Chrome and click **"Install Study Planner"** in the address bar (`manifest.json` includes `192x192` and `512x512` PNG icons).
+
+---
+
 ## Cloud Deployment Architecture (Stateless Compute + External DB & S3)
 
 No user data or database state lives on the application container filesystem:

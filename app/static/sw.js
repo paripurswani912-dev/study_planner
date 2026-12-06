@@ -18,6 +18,8 @@ const SHELL_ASSETS = [
   "/static/vendor/chartjs/chart.umd.min.js",
   "/static/vendor/fullcalendar/index.global.min.js",
   "/static/img/icon.svg",
+  "/static/img/icon-192.png",
+  "/static/img/icon-512.png",
   "/manifest.json"
 ];
 
