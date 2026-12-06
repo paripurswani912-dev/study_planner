@@ -116,11 +116,9 @@ def revisions_page():
 def resources_page():
     meta = WORKSPACE_META["resources"]
     return render_template(
-        "module_stub.html",
+        "resources.html",
         active_nav=meta["nav_key"],
         page_title=meta["title"],
-        phase_label="Phase 5",
-        description=meta["subtitle"],
     )
 
 
@@ -163,11 +161,9 @@ def timer_page():
 @web_bp.get("/analytics")
 def analytics_page():
     return render_template(
-        "module_stub.html",
+        "analytics.html",
         active_nav="analytics",
         page_title="Progress Analytics",
-        phase_label="Phase 5",
-        description="Planned vs. Actual study-time comparisons, track breakdowns, GATE mock accuracy trends, and weak-topic insights.",
     )
 
 

@@ -24,8 +24,10 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Local temporary backups / logs (never commit DB dumps)
+# Local temporary backups / logs / dev uploads (never commit user data or DB dumps)
 *.dump
 *.sql
 *.age
 *.log
+instance/
+local_uploads/

@@ -1,0 +1,110 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <div id="analytics-error" class="alert-banner alert-error" role="alert"></div>
+
+  <!-- Header & Window Selector -->
+  <section class="card" style="padding:14px 18px;">
+    <div class="workspace-toolbar" style="margin-bottom:0;">
+      <div>
+        <h2 class="card-title" style="font-size:18px; color:var(--color-indigo);">Progress Analytics</h2>
+        <div class="card-subtitle">Planned vs. Actual study hours, track distribution, GATE mock accuracy &amp; weak topics</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <label class="form-label" for="an-range-select">Range:</label>
+        <select id="an-range-select" class="mini-select">
+          <option value="7">Last 7 Days</option>
+          <option value="14" selected>Last 14 Days</option>
+          <option value="30">Last 30 Days</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary Cards -->
+  <section class="summary-grid">
+    <article class="summary-card accent-blue">
+      <div class="summary-label">Planned Hours</div>
+      <div id="an-planned" class="summary-value mono">0.0h</div>
+      <div class="summary-meta">Scheduled study &amp; revision blocks</div>
+    </article>
+    <article class="summary-card accent-blush">
+      <div class="summary-label">Actual Study Hours</div>
+      <div id="an-actual" class="summary-value mono">0.0h</div>
+      <div class="summary-meta">Recorded timer &amp; manual sessions</div>
+    </article>
+    <article class="summary-card accent-petal">
+      <div class="summary-label">Plan Adherence</div>
+      <div id="an-adherence" class="summary-value mono">0%</div>
+      <div class="summary-meta">Actual ÷ Planned study ratio</div>
+    </article>
+    <article class="summary-card accent-brown">
+      <div class="summary-label">Completed Sessions</div>
+      <div id="an-sessions" class="summary-value mono">0</div>
+      <div class="summary-meta">Active range session count</div>
+    </article>
+  </section>
+
+  <!-- Primary Charts -->
+  <section class="charts-grid">
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Daily Planned vs. Actual Hours</h3>
+        <span class="pill pill-blue">Bar Comparison</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="an-pva-chart"></canvas>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Hours by Track</h3>
+        <span class="pill pill-petal">Track Distribution</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="an-track-chart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <!-- Secondary Charts: Subject Breakdown & GATE Mock Accuracy -->
+  <section class="charts-grid">
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Top Subjects by Study Hours</h3>
+        <span class="pill pill-neutral">Subject Focus</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="an-subject-chart"></canvas>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">GATE Mock &amp; PYQ Accuracy Trend</h3>
+        <span class="pill pill-blush">Accuracy %</span>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="an-mock-chart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <!-- Weak Topics Table -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Weak Topics Requiring Attention</h3>
+        <div class="card-subtitle">Topics flagged as weak across all learning tracks</div>
+      </div>
+      <a href="/revisions" class="btn btn-secondary btn-sm">Open Revision Manager →</a>
+    </div>
+    <div id="an-weak-topics"></div>
+  </section>
+</main>
+
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/js/analytics.js"></script>
+{% endblock %}

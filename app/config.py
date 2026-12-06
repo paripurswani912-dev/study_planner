@@ -71,6 +71,9 @@ class BaseConfig:
             "SQLALCHEMY_TRACK_MODIFICATIONS": cls.SQLALCHEMY_TRACK_MODIFICATIONS,
             "SQLALCHEMY_ENGINE_OPTIONS": cls.SQLALCHEMY_ENGINE_OPTIONS,
             "JSON_SORT_KEYS": cls.JSON_SORT_KEYS,
+            "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
+            "STORAGE_BACKEND": os.getenv("STORAGE_BACKEND", "local"),
+            "UPLOAD_LOCAL_DIR": os.getenv("UPLOAD_LOCAL_DIR", "instance/local_uploads"),
         }
 
     @classmethod

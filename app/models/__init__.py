@@ -8,6 +8,7 @@ from app.models.academics import (
     Topic,
 )
 from app.models.planning import DailyPlan, ScheduleBlock, StudyPattern, Task
+from app.models.resources import Resource
 from app.models.tracking import RevisionLog, StudySession
 from app.models.user import User, UserSession
 
@@ -15,6 +16,7 @@ __all__ = [
     "Assessment",
     "DailyPlan",
     "GateRotationSetting",
+    "Resource",
     "RevisionLog",
     "ScheduleBlock",
     "StudyPattern",

@@ -1039,3 +1039,10 @@ button, input, select, textarea {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Phase 5 Chart.js Containers */
+.chart-canvas-wrap {
+  position: relative;
+  height: 235px;
+  width: 100%;
+}

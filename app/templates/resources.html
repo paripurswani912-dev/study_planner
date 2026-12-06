@@ -1,0 +1,110 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div id="workspace-shell" class="workspace-shell" data-dynamic="true">
+  <!-- Middle Navigation Panel (Pattern 2: OneNote 3-Panel Resource Folders) -->
+  <aside class="mid-panel" aria-label="Resource folders">
+    <h2 class="mid-panel-title">Resource Folders</h2>
+    <div id="res-folder-list" class="mid-list">
+      <button type="button" class="mid-item active" data-folder="all"><span>All Resources</span></button>
+      <button type="button" class="mid-item" data-folder="favorites"><span>Favorites ★</span></button>
+      <button type="button" class="mid-item" data-folder="track:gate"><span>GATE Preparation</span></button>
+      <button type="button" class="mid-item" data-folder="track:college"><span>College Academics</span></button>
+      <button type="button" class="mid-item" data-folder="track:ai_learning"><span>AI Learning</span></button>
+      <button type="button" class="mid-item" data-folder="track:internship_prep"><span>Internship Prep</span></button>
+      <button type="button" class="mid-item" data-folder="track:general"><span>General</span></button>
+    </div>
+
+    <div style="margin-top:14px;">
+      <label class="form-label" for="res-type-filter">Resource Type</label>
+      <select id="res-type-filter" class="form-input" style="width:100%; margin-top:4px;">
+        <option value="">All Types</option>
+        <option value="link">Web Links</option>
+        <option value="note">Markdown Notes</option>
+        <option value="pdf">PDF Documents</option>
+        <option value="document">Documents</option>
+        <option value="video">Videos</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- Central Content Panel -->
+  <section class="central-panel">
+    <button id="res-mobile-back" type="button" class="btn btn-secondary btn-sm mobile-back-btn">← Folders</button>
+    <div id="res-error" class="alert-banner alert-error" role="alert"></div>
+
+    <div class="central-sheet">
+      <div class="workspace-toolbar">
+        <div>
+          <h2 id="res-heading" class="card-title" style="font-size:18px; color:var(--color-indigo);">All Resources</h2>
+          <div class="card-subtitle">Links, Markdown study notes, and PDF/document attachments</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="res-search-input" class="mini-input" placeholder="Search title or notes..." style="width:190px;">
+          <button id="toggle-add-res-btn" type="button" class="btn btn-primary btn-sm">+ Add Resource</button>
+        </div>
+      </div>
+
+      <!-- Create Link / Note / Upload Form -->
+      <form id="add-resource-form" class="rotation-card hidden">
+        <div class="inline-form-row" style="background:var(--bg-surface); margin-bottom:10px;">
+          <div class="form-field" style="flex:2;">
+            <label class="form-label" for="res-title">Title</label>
+            <input id="res-title" class="form-input" required placeholder="e.g., CS229 Lecture Notes PDF / Transformer Paper">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="res-type">Type</label>
+            <select id="res-type" class="form-input">
+              <option value="link">Link</option>
+              <option value="note">Markdown Note</option>
+              <option value="pdf">PDF Upload</option>
+              <option value="document">Document Upload</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="res-track">Track</label>
+            <select id="res-track" class="form-input">
+              <option value="gate">GATE</option>
+              <option value="college">College</option>
+              <option value="ai_learning">AI Learning</option>
+              <option value="internship_prep">Internship Prep</option>
+              <option value="general">General</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="res-subject">Subject (optional)</label>
+            <select id="res-subject" class="form-input">
+              <option value="">-- Any --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="res-url">External URL (for links/videos)</label>
+          <input id="res-url" class="form-input" type="url" placeholder="https://...">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="res-markdown">Markdown Notes</label>
+          <textarea id="res-markdown" class="form-input" style="height:80px; padding:8px;" placeholder="Key formulas, summary, or reading notes..."></textarea>
+        </div>
+        <div class="inline-form-row" style="background:var(--bg-surface); margin-bottom:0;">
+          <div class="form-field">
+            <label class="form-label" for="res-file">Attach File (pdf, png, jpg, md, txt — max 15MB)</label>
+            <input id="res-file" class="form-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" style="padding-top:6px;">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="res-tags">Tags (comma-separated)</label>
+            <input id="res-tags" class="form-input" placeholder="os, formulas, paper">
+          </div>
+          <button type="submit" class="btn btn-primary">Save Resource</button>
+        </div>
+      </form>
+
+      <div id="resources-list"></div>
+    </div>
+  </section>
+</div>
+
+<script src="/static/js/resources.js"></script>
+{% endblock %}

@@ -490,12 +490,43 @@
         <button type="button" class="tab-btn ${state.activeTab === "assessments" ? "active" : ""}" data-tab="assessments">
           Assessments (${subjAssessments.length})
         </button>
+        <button type="button" class="tab-btn ${state.activeTab === "resources" ? "active" : ""}" data-tab="resources">
+          Resources
+        </button>
       </div>
     `;
 
     let bodyHtml = "";
     if (state.activeTab === "assessments") {
       bodyHtml = renderAssessmentsSection(subjAssessments, subj.id);
+    } else if (state.activeTab === "resources") {
+      const resData = await apiJson(`/api/v1/resources?subject_id=${subj.id}`);
+      const items = resData.resources || [];
+      bodyHtml = `
+        <div class="workspace-toolbar" style="margin-bottom:10px;">
+          <span class="card-subtitle">Subject links, notes &amp; files (${items.length})</span>
+          <a href="/resources" class="btn btn-secondary btn-sm">Open Resource Library →</a>
+        </div>
+        ${
+          items.length === 0
+            ? `<p style="color:var(--text-secondary);">No resources attached to this ${esc(itemNoun.toLowerCase())} yet. Add them in <a href="/resources" style="text-decoration:underline;">Resource Library</a>.</p>`
+            : items
+                .map(
+                  (r) => `
+                  <div class="rotation-row" style="margin-bottom:8px;">
+                    <div>
+                      <strong>${esc(r.title)}</strong>
+                      <span class="pill pill-blue" style="margin-left:6px;">${esc(r.resource_type)}</span>
+                      ${r.external_url ? `<div class="card-subtitle"><a href="${esc(r.external_url)}" target="_blank" rel="noopener noreferrer">${esc(r.external_url)}</a></div>` : ""}
+                      ${r.markdown_content ? `<div class="card-subtitle">${esc(r.markdown_content)}</div>` : ""}
+                    </div>
+                    ${r.original_filename ? `<span class="pill pill-petal">${esc(r.original_filename)}</span>` : ""}
+                  </div>
+                `
+                )
+                .join("")
+        }
+      `;
     } else {
       const filters = [
         ["all", "All"],
