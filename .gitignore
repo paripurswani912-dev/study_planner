@@ -28,6 +28,8 @@ Thumbs.db
 *.dump
 *.sql
 *.age
+*.enc
+*.sha256
 *.log
 instance/
 local_uploads/

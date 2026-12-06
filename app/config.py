@@ -74,6 +74,12 @@ class BaseConfig:
             "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
             "STORAGE_BACKEND": os.getenv("STORAGE_BACKEND", "local"),
             "UPLOAD_LOCAL_DIR": os.getenv("UPLOAD_LOCAL_DIR", "instance/local_uploads"),
+            "S3_BUCKET_NAME": os.getenv("S3_BUCKET_NAME"),
+            "S3_REGION": os.getenv("S3_REGION", "auto"),
+            "S3_ENDPOINT_URL": os.getenv("S3_ENDPOINT_URL"),
+            "S3_ACCESS_KEY_ID": os.getenv("S3_ACCESS_KEY_ID"),
+            "S3_SECRET_ACCESS_KEY": os.getenv("S3_SECRET_ACCESS_KEY"),
+            "S3_KEY_PREFIX": os.getenv("S3_KEY_PREFIX", "resources"),
         }
 
     @classmethod
@@ -159,6 +165,16 @@ class ProductionConfig(BaseConfig):
             raise RuntimeError("DATABASE_URL must be set in production.")
         if not db_uri.startswith("postgresql+psycopg://"):
             raise RuntimeError("Production DATABASE_URL must target PostgreSQL.")
+        if (config_values.get("STORAGE_BACKEND") or "local").strip().lower() == "s3":
+            for required_key in (
+                "S3_BUCKET_NAME",
+                "S3_ACCESS_KEY_ID",
+                "S3_SECRET_ACCESS_KEY",
+            ):
+                if not config_values.get(required_key):
+                    raise RuntimeError(
+                        f"{required_key} must be set when STORAGE_BACKEND=s3 in production."
+                    )
 
 
 CONFIG_MAP: dict[str, type[BaseConfig]] = {

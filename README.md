@@ -1,14 +1,14 @@
 # Study Planner
 
-Personal, cloud-connected Study Management System (PWA) built incrementally with Python, Flask, PostgreSQL, and Alembic.
+Personal, cloud-connected Study Management System (PWA) built with Python, Flask, PostgreSQL, Alembic, Chart.js, FullCalendar, and ReportLab.
 
-## Phase 0 Setup (Local Development)
+## Local Development Setup
 
 1. **Create environment file**
    ```powershell
    Copy-Item .env.example .env
    ```
-2. **Start local PostgreSQL** (via Docker Compose or local PostgreSQL installation)
+2. **Start local PostgreSQL**
    ```powershell
    docker compose up -d
    ```
@@ -19,14 +19,48 @@ Personal, cloud-connected Study Management System (PWA) built incrementally with
    ```
 4. **Run Alembic migrations**
    ```powershell
-   .\.venv\Scripts\flask.exe --app run.py db upgrade
+   $env:FLASK_APP="run.py"; .\.venv\Scripts\flask.exe db upgrade
    ```
 5. **Run the server & verify health**
    ```powershell
    .\.venv\Scripts\python.exe run.py
    # GET http://127.0.0.1:5000/api/v1/health
    ```
-6. **Run tests**
+6. **Run full test suite (with PostgreSQL integration & restore drill)**
    ```powershell
-   .\.venv\Scripts\pytest.exe
+   $env:RUN_PG_INTEGRATION_TESTS="1"
+   .\.venv\Scripts\pytest.exe -v
    ```
+
+---
+
+## Cloud Deployment Architecture (Stateless Compute + External DB & S3)
+
+No user data or database state lives on the application container filesystem:
+- **App Host (`Dockerfile`)**: Stateless Python 3.13 + Gunicorn (`wsgi:app`) running `flask db upgrade` automatically via `docker/entrypoint.sh`.
+- **Managed PostgreSQL (`DATABASE_URL`)**: Recommended free tier without 30-day expiry: **Neon** (1 GB storage, 100 CU-hours/month, scale-to-zero) or **Supabase** (500 MB DB; keep daily backup cron active to prevent 7-day inactivity pause). Avoid Render Free PostgreSQL (strict 30-day deletion expiry).
+- **Persistent Object Storage (`STORAGE_BACKEND=s3`)**: **Backblaze B2** (10 GB free private buckets without credit card) or **Cloudflare R2** (10 GB/month, zero egress, requires card). Set `S3_BUCKET_NAME`, `S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+- **Lock Registration After First Sign-Up**: Set `ALLOW_REGISTRATION=false` in production once your personal owner account is registered.
+
+---
+
+## Encrypted Backups & Tested Restoration
+
+### Automated Daily Backups
+Configured in `.github/workflows/db-backup.yml` (runs daily at `20:30 UTC` / `02:00 IST` and on manual dispatch):
+1. Dumps production PostgreSQL via `pg_dump --format=custom --no-owner --no-acl`.
+2. Encrypts client-side using **AES-256-GCM + PBKDF2-HMAC-SHA256** (`scripts/backup_crypto.py`) and generates a `.sha256` checksum.
+3. Uploads `.dump.enc` + `.sha256` to a separate backup S3 bucket (`BACKUP_S3_*`) and enforces **7 daily + 4 weekly + 3 monthly** retention pruning.
+
+### Manual Backup & Restore Drill
+```powershell
+# Create encrypted backup locally
+.\.venv\Scripts\python.exe scripts\backup_db.py --passphrase "your-strong-passphrase"
+
+# Verify SHA-256, decrypt, restore into target DB, and verify row counts across all tables
+.\.venv\Scripts\python.exe scripts\restore_db.py `
+  --archive instance\backups\study_planner_YYYYMMDD_HHMMSSZ.dump.enc `
+  --database-url postgresql://user:pass@host:5432/target_db `
+  --passphrase "your-strong-passphrase" `
+  --yes-restore --verify-rows
+```
