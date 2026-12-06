@@ -1,0 +1,148 @@
+/* Study Planner — Shell UI, Auth Pages, Mobile Nav & Three-Panel Drill-Down */
+(function () {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  function showBanner(el, message) {
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add("visible");
+  }
+
+  function hideBanner(el) {
+    if (!el) return;
+    el.textContent = "";
+    el.classList.remove("visible");
+  }
+
+  function initAuthForms() {
+    const loginForm = document.getElementById("login-form");
+    if (loginForm) {
+      const deviceInput = document.getElementById("device_name");
+      if (deviceInput && !deviceInput.value) {
+        deviceInput.value = window.StudyAuth.getDefaultDeviceName();
+      }
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("auth-error");
+        hideBanner(errEl);
+        const payload = {
+          identifier: document.getElementById("identifier").value.trim(),
+          password: document.getElementById("password").value,
+          device_name: (deviceInput && deviceInput.value.trim()) || window.StudyAuth.getDefaultDeviceName(),
+          device_id: window.StudyAuth.getDeviceId(),
+        };
+        const resp = await fetch("/api/v1/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          showBanner(errEl, data.error || "Sign-in failed.");
+          return;
+        }
+        window.StudyAuth.setAccessToken(data.access_token);
+        window.location.href = "/dashboard";
+      });
+    }
+
+    const registerForm = document.getElementById("register-form");
+    if (registerForm) {
+      const deviceInput = document.getElementById("device_name");
+      if (deviceInput && !deviceInput.value) {
+        deviceInput.value = window.StudyAuth.getDefaultDeviceName();
+      }
+      registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("auth-error");
+        hideBanner(errEl);
+        const payload = {
+          display_name: document.getElementById("display_name").value.trim(),
+          username: document.getElementById("username").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          password: document.getElementById("password").value,
+          device_name: (deviceInput && deviceInput.value.trim()) || window.StudyAuth.getDefaultDeviceName(),
+          device_id: window.StudyAuth.getDeviceId(),
+        };
+        const resp = await fetch("/api/v1/auth/register", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          showBanner(errEl, data.error || "Registration failed.");
+          return;
+        }
+        window.StudyAuth.setAccessToken(data.access_token);
+        window.location.href = "/dashboard";
+      });
+    }
+  }
+
+  function initAppShell() {
+    const shell = document.getElementById("app-shell");
+    if (!shell) return;
+
+    window.StudyAuth.ensureAuthenticated().then((user) => {
+      if (!user) return;
+      const nameEl = document.getElementById("sidebar-user-name");
+      const metaEl = document.getElementById("sidebar-user-meta");
+      if (nameEl) nameEl.textContent = user.display_name || user.username;
+      if (metaEl) metaEl.textContent = `${user.daily_study_goal_minutes}m daily goal`;
+    });
+
+    const logoutBtn = document.getElementById("logout-btn");
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", () => window.StudyAuth.logout());
+    }
+
+    const moreToggle = document.getElementById("mobile-more-btn");
+    const moreSheet = document.getElementById("mobile-more-sheet");
+    if (moreToggle && moreSheet) {
+      moreToggle.addEventListener("click", () => {
+        moreSheet.classList.toggle("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!moreSheet.contains(e.target) && !moreToggle.contains(e.target)) {
+          moreSheet.classList.remove("open");
+        }
+      });
+    }
+
+    const workspaceShell = document.getElementById("workspace-shell");
+    if (workspaceShell) {
+      const midItems = workspaceShell.querySelectorAll(".mid-item");
+      const detailTitle = document.getElementById("workspace-detail-title");
+      const detailMeta = document.getElementById("workspace-detail-meta");
+      const backBtn = document.getElementById("mobile-back-btn");
+
+      midItems.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          midItems.forEach((item) => item.classList.remove("active"));
+          btn.classList.add("active");
+          if (detailTitle) detailTitle.textContent = btn.dataset.label || "Section";
+          if (detailMeta) detailMeta.textContent = btn.dataset.meta || "";
+          workspaceShell.classList.add("mobile-detail-open");
+        });
+      });
+
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          workspaceShell.classList.remove("mobile-detail-open");
+        });
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initAuthForms();
+    initAppShell();
+  });
+})();

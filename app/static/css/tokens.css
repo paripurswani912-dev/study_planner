@@ -1,0 +1,51 @@
+/* Official Five-Colour Design System Tokens */
+:root {
+  /* Core Palette */
+  --color-indigo: #3A405A;
+  --color-indigo-hover: #2E3348;
+  --color-indigo-soft: #4B5272;
+  --color-powder-blue: #AEC5EB;
+  --color-powder-blue-soft: #EBF1FA;
+  --color-powder-petal: #F9DEC9;
+  --color-powder-petal-soft: #FDF5EE;
+  --color-powder-blush: #E9AFA3;
+  --color-powder-blush-soft: #FAECE9;
+  --color-ash-brown: #685044;
+
+  /* Light Neutral Surfaces */
+  --bg-canvas: #FAF9F7;
+  --bg-surface: #FFFFFF;
+  --bg-panel-mid: #F4F2EE;
+  --bg-hover: #EFECE6;
+  --border-subtle: #E5E0D8;
+  --border-strong: #CFC8BE;
+
+  /* Typography & Contrast */
+  --text-primary: #1F2433;
+  --text-secondary: #5C554E;
+  --text-muted: #7D746D;
+  --text-on-indigo: #F8F9FC;
+  --text-on-indigo-muted: #CBD2E1;
+
+  /* Harmonized Semantic Accents */
+  --status-success-bg: #E6F2EC;
+  --status-success-fg: #2D6A4F;
+  --status-warn-bg: #F9DEC9;
+  --status-warn-fg: #685044;
+  --status-danger-bg: #F7E1DE;
+  --status-danger-fg: #9B3B35;
+
+  /* Geometry & Layout */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-subtle: 0 1px 2px rgba(58, 64, 90, 0.05);
+  --sidebar-width: 232px;
+  --midpanel-width: 260px;
+  --topnav-height: 58px;
+  --mobile-nav-height: 62px;
+
+  /* Font Stacks */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3A405A">
+  <title>{{ page_title }} — Study Planner</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/static/img/icon.svg">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-row">
+          <span class="brand-title">Study Planner</span>
+          <span class="pill pill-blue">Online</span>
+        </div>
+        <div class="sync-status">
+          <span class="sync-dot"></span>
+          <span>PostgreSQL Central Truth</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-group-label">Workspace</div>
+          <div class="nav-list">
+            <a class="nav-item {% if active_nav == 'dashboard' %}active{% endif %}" href="/dashboard">Dashboard</a>
+            <a class="nav-item {% if active_nav == 'planner' %}active{% endif %}" href="/planner">Daily Planner</a>
+            <a class="nav-item {% if active_nav == 'calendar' %}active{% endif %}" href="/calendar">Calendar</a>
+            <a class="nav-item {% if active_nav == 'tasks' %}active{% endif %}" href="/tasks">Tasks</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Learning Tracks</div>
+          <div class="nav-list">
+            <a class="nav-item {% if active_nav == 'gate' %}active{% endif %}" href="/workspace/gate">GATE Manager</a>
+            <a class="nav-item {% if active_nav == 'college' %}active{% endif %}" href="/workspace/college">College Manager</a>
+            <a class="nav-item {% if active_nav == 'ai' %}active{% endif %}" href="/workspace/ai">AI Learning</a>
+            <a class="nav-item {% if active_nav == 'internship' %}active{% endif %}" href="/workspace/internship">Internship Prep</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Focus &amp; Library</div>
+          <div class="nav-list">
+            <a class="nav-item {% if active_nav == 'timer' %}active{% endif %}" href="/timer">Study Tracker</a>
+            <a class="nav-item {% if active_nav == 'revisions' %}active{% endif %}" href="/revisions">Revision Manager</a>
+            <a class="nav-item {% if active_nav == 'resources' %}active{% endif %}" href="/resources">Resource Library</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Insights</div>
+          <div class="nav-list">
+            <a class="nav-item {% if active_nav == 'analytics' %}active{% endif %}" href="/analytics">Progress Analytics</a>
+            <a class="nav-item {% if active_nav == 'history' %}active{% endif %}" href="/history">Study History</a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div id="sidebar-user-name" class="user-chip-name">Loading...</div>
+          <div id="sidebar-user-meta" class="user-chip-meta">Personal Workspace</div>
+        </div>
+        <button id="logout-btn" type="button" class="btn btn-ghost">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topnav">
+        <div class="topnav-left">
+          <h1 class="page-title">{{ page_title }}</h1>
+          <span class="profile-pill">Profile: College Day</span>
+        </div>
+        <div class="topnav-right">
+          <a href="/timer" class="timer-pill mono">00:00:00 • Timer</a>
+          <a href="/tasks" class="btn btn-primary btn-sm">+ Quick Task</a>
+        </div>
+      </header>
+
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar (<768px) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-tab {% if active_nav == 'dashboard' %}active{% endif %}" href="/dashboard">Home</a>
+    <a class="mobile-tab {% if active_nav in ['planner', 'calendar'] %}active{% endif %}" href="/planner">Planner</a>
+    <a class="mobile-tab {% if active_nav == 'timer' %}active{% endif %}" href="/timer">Timer</a>
+    <a class="mobile-tab {% if active_nav == 'tasks' %}active{% endif %}" href="/tasks">Tasks</a>
+    <button id="mobile-more-btn" type="button" class="mobile-tab">More</button>
+  </nav>
+
+  <div id="mobile-more-sheet" class="mobile-more-sheet" aria-label="All modules">
+    <div class="more-grid">
+      <a class="more-link" href="/workspace/gate">GATE Manager</a>
+      <a class="more-link" href="/workspace/college">College Manager</a>
+      <a class="more-link" href="/workspace/ai">AI Learning</a>
+      <a class="more-link" href="/workspace/internship">Internship Prep</a>
+      <a class="more-link" href="/calendar">Calendar</a>
+      <a class="more-link" href="/revisions">Revision Manager</a>
+      <a class="more-link" href="/resources">Resource Library</a>
+      <a class="more-link" href="/analytics">Progress Analytics</a>
+      <a class="more-link" href="/history">Study History</a>
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

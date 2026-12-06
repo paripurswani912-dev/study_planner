@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3A405A">
+  <title>Sign In — Study Planner</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/static/img/icon.svg">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1 class="auth-title">Study Planner</h1>
+    <p class="auth-subtitle">Sign in to sync across your laptop and mobile devices.</p>
+
+    <div id="auth-error" class="alert-banner alert-error" role="alert"></div>
+
+    <form id="login-form">
+      <div class="form-field">
+        <label class="form-label" for="identifier">Email or Username</label>
+        <input class="form-input" id="identifier" name="identifier" type="text" autocomplete="username" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-input" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="device_name">Device Label</label>
+        <input class="form-input" id="device_name" name="device_name" type="text" placeholder="e.g., Laptop Chrome">
+      </div>
+      <button class="btn btn-primary" type="submit" style="width: 100%; margin-top: 6px;">Sign In</button>
+    </form>
+
+    {% if allow_registration %}
+    <p style="margin: 16px 0 0; font-size: 13px; color: var(--text-secondary); text-align: center;">
+      First time here? <a href="/register" style="color: var(--color-indigo); font-weight: 600;">Create your account</a>
+    </p>
+    {% endif %}
+  </main>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

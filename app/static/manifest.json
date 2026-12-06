@@ -1,0 +1,19 @@
+{
+  "name": "Study Planner",
+  "short_name": "StudyPlan",
+  "description": "Personal cloud-connected Study Management System for GATE, College, AI Learning, and Internship Prep.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#3A405A",
+  "background_color": "#FAF9F7",
+  "icons": [
+    {
+      "src": "/static/img/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

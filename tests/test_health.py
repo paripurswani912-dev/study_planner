@@ -36,7 +36,12 @@ def test_production_config_requires_valid_secrets(monkeypatch):
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app("production")
 
-    monkeypatch.setenv("SECRET_KEY", "a-strong-unique-production-secret")
+    monkeypatch.setenv("SECRET_KEY", "a-strong-unique-production-secret-key-32b")
+    monkeypatch.setenv("JWT_SECRET_KEY", "too-short")
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        create_app("production")
+
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app("production")
@@ -47,7 +52,8 @@ def test_production_config_requires_valid_secrets(monkeypatch):
 
 
 def test_production_config_accepts_valid_postgres(monkeypatch):
-    monkeypatch.setenv("SECRET_KEY", "a-strong-unique-production-secret")
+    monkeypatch.setenv("SECRET_KEY", "a-strong-unique-production-secret-key-32b")
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
     monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@host:5432/prod_db")
     prod_app = create_app("production")
     assert prod_app.config["APP_ENV"] == "production"

@@ -1,0 +1,59 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<div id="workspace-shell" class="workspace-shell">
+  <!-- Panel 2: OneNote-Inspired Secondary Navigation -->
+  <aside class="mid-panel" aria-label="{{ workspace.panel_heading }}">
+    <h2 class="mid-panel-title">{{ workspace.panel_heading }}</h2>
+    <div class="mid-list">
+      {% for item in workspace.sample_items %}
+      <button
+        type="button"
+        class="mid-item {% if loop.first %}active{% endif %}"
+        data-label="{{ item.label }}"
+        data-meta="{{ item.meta }}"
+      >
+        <span>{{ item.label }}</span>
+        <span class="mid-item-meta">{{ item.meta }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <!-- Panel 3: Central Workspace Content -->
+  <main class="central-panel">
+    <button id="mobile-back-btn" type="button" class="btn btn-secondary btn-sm mobile-back-btn">
+      ← Back to {{ workspace.panel_heading }}
+    </button>
+
+    <div class="central-sheet">
+      <div class="card-header">
+        <div>
+          <h2 id="workspace-detail-title" class="card-title" style="font-size: 18px; color: var(--color-indigo);">
+            {{ workspace.sample_items[0].label }}
+          </h2>
+          <div id="workspace-detail-meta" class="card-subtitle">{{ workspace.subtitle }}</div>
+        </div>
+        <span class="pill pill-petal">3-Panel Shell Ready</span>
+      </div>
+
+      <div style="display: grid; gap: 12px; margin-top: 16px;">
+        <div>
+          <div class="card-subtitle" style="margin-bottom: 4px;">Concept / Lecture Completion (Independent)</div>
+          <div class="progress-track"><div class="progress-fill-blue" style="width: 0%;"></div></div>
+        </div>
+        <div>
+          <div class="card-subtitle" style="margin-bottom: 4px;">PYQ / Practice Completion (Independent)</div>
+          <div class="progress-track"><div class="progress-fill-blush" style="width: 0%;"></div></div>
+        </div>
+      </div>
+
+      <p style="margin-top: 18px; color: var(--text-secondary);">
+        This OneNote-inspired three-panel workspace shell is wired to your authenticated session and adapts to a
+        drill-down stack view on mobile screens. Domain CRUD (subjects, independent topic status tracking,
+        confidence, weak-topic flags, and assessments) is added in <strong>Phase 2</strong>.
+      </p>
+    </div>
+  </main>
+</div>
+{% endblock %}

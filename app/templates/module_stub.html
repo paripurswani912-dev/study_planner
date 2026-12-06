@@ -1,0 +1,16 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ page_title }}</h2>
+        <div class="card-subtitle">Scheduled for {{ phase_label }}</div>
+      </div>
+      <span class="pill pill-blue">{{ phase_label }}</span>
+    </div>
+    <p style="margin: 0; color: var(--text-secondary);">{{ description }}</p>
+  </section>
+</main>
+{% endblock %}

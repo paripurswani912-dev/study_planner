@@ -17,6 +17,13 @@ def normalize_postgres_url(raw_url: str | None) -> str | None:
     return raw_url
 
 
+def _parse_bool(raw: str | None, default: bool) -> bool:
+    """Parse boolean environment flags cleanly."""
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
 class BaseConfig:
     """Shared defaults across all application environments."""
 
@@ -29,15 +36,38 @@ class BaseConfig:
         "connect_args": {"connect_timeout": 5},
     }
     JSON_SORT_KEYS = False
+    JWT_ACCESS_EXPIRES_MINUTES = 15
+    REFRESH_TOKEN_EXPIRES_DAYS = 30
+    REFRESH_COOKIE_NAME = "sp_refresh_token"
+    COOKIE_SAMESITE = "Lax"
+    COOKIE_SECURE = False
+    RATELIMIT_ENABLED = True
+    RATELIMIT_STORAGE_URI = "memory://"
 
     @classmethod
     def to_dict(cls) -> dict[str, Any]:
         """Build runtime configuration values from current environment variables."""
+        secret_key = os.getenv("SECRET_KEY", "dev-only-insecure-key")
         return {
             "APP_ENV": cls.APP_ENV,
             "DEBUG": cls.DEBUG,
             "TESTING": cls.TESTING,
-            "SECRET_KEY": os.getenv("SECRET_KEY", "dev-only-insecure-key"),
+            "SECRET_KEY": secret_key,
+            "JWT_SECRET_KEY": os.getenv("JWT_SECRET_KEY", secret_key),
+            "JWT_ACCESS_EXPIRES_MINUTES": int(
+                os.getenv("JWT_ACCESS_EXPIRES_MINUTES", cls.JWT_ACCESS_EXPIRES_MINUTES)
+            ),
+            "REFRESH_TOKEN_EXPIRES_DAYS": int(
+                os.getenv("REFRESH_TOKEN_EXPIRES_DAYS", cls.REFRESH_TOKEN_EXPIRES_DAYS)
+            ),
+            "REFRESH_COOKIE_NAME": cls.REFRESH_COOKIE_NAME,
+            "COOKIE_SAMESITE": cls.COOKIE_SAMESITE,
+            "COOKIE_SECURE": cls.COOKIE_SECURE,
+            "ALLOW_REGISTRATION": _parse_bool(os.getenv("ALLOW_REGISTRATION"), True),
+            "RATELIMIT_ENABLED": cls.RATELIMIT_ENABLED,
+            "RATELIMIT_STORAGE_URI": os.getenv(
+                "RATELIMIT_STORAGE_URI", cls.RATELIMIT_STORAGE_URI
+            ),
             "SQLALCHEMY_TRACK_MODIFICATIONS": cls.SQLALCHEMY_TRACK_MODIFICATIONS,
             "SQLALCHEMY_ENGINE_OPTIONS": cls.SQLALCHEMY_ENGINE_OPTIONS,
             "JSON_SORT_KEYS": cls.JSON_SORT_KEYS,
@@ -71,6 +101,7 @@ class TestingConfig(BaseConfig):
 
     APP_ENV = "testing"
     TESTING = True
+    RATELIMIT_ENABLED = False
 
     @classmethod
     def to_dict(cls) -> dict[str, Any]:
@@ -88,20 +119,38 @@ class ProductionConfig(BaseConfig):
     """Production configuration requiring explicit environment secrets."""
 
     APP_ENV = "production"
+    COOKIE_SECURE = True
 
     @classmethod
     def to_dict(cls) -> dict[str, Any]:
         values = super().to_dict()
-        values["SECRET_KEY"] = os.getenv("SECRET_KEY")
-        values["SQLALCHEMY_DATABASE_URI"] = normalize_postgres_url(os.getenv("DATABASE_URL"))
+        secret_key = os.getenv("SECRET_KEY")
+        values["SECRET_KEY"] = secret_key
+        values["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", secret_key)
+        values["ALLOW_REGISTRATION"] = _parse_bool(
+            os.getenv("ALLOW_REGISTRATION"), False
+        )
+        values["SQLALCHEMY_DATABASE_URI"] = normalize_postgres_url(
+            os.getenv("DATABASE_URL")
+        )
         return values
 
     @classmethod
     def validate(cls, config_values: dict[str, Any]) -> None:
         """Fail fast if required production credentials are missing or unsafe."""
         secret_key = config_values.get("SECRET_KEY")
-        if not secret_key or secret_key == "change-me-in-local-env-only":
+        if not secret_key or secret_key.startswith("change-me") or secret_key.startswith("dev-only"):
             raise RuntimeError("SECRET_KEY must be set to a strong value in production.")
+        jwt_secret = config_values.get("JWT_SECRET_KEY")
+        if (
+            not jwt_secret
+            or jwt_secret.startswith("change-me")
+            or jwt_secret.startswith("dev-only")
+            or len(jwt_secret.encode("utf-8")) < 32
+        ):
+            raise RuntimeError(
+                "JWT_SECRET_KEY must be set to a strong value (>=32 bytes) in production."
+            )
         db_uri = config_values.get("SQLALCHEMY_DATABASE_URI")
         if not db_uri:
             raise RuntimeError("DATABASE_URL must be set in production.")

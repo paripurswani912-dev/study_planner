@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#3A405A">
+  <title>Create Account — Study Planner</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/static/img/icon.svg">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <h1 class="auth-title">Create Account</h1>
+    <p class="auth-subtitle">Personal Study Planner backed by PostgreSQL.</p>
+
+    {% if not allow_registration %}
+    <div class="alert-banner alert-info">
+      Registration is currently disabled (<code>ALLOW_REGISTRATION=false</code>).
+    </div>
+    <a class="btn btn-secondary" href="/login" style="width: 100%;">Return to Sign In</a>
+    {% else %}
+    <div id="auth-error" class="alert-banner alert-error" role="alert"></div>
+
+    <form id="register-form">
+      <div class="form-field">
+        <label class="form-label" for="display_name">Display Name</label>
+        <input class="form-input" id="display_name" name="display_name" type="text" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-input" id="username" name="username" type="text" autocomplete="username" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-input" id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="password">Password (min 8 chars)</label>
+        <input class="form-input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="device_name">Device Label</label>
+        <input class="form-input" id="device_name" name="device_name" type="text">
+      </div>
+      <button class="btn btn-primary" type="submit" style="width: 100%; margin-top: 6px;">Create Account</button>
+    </form>
+
+    <p style="margin: 16px 0 0; font-size: 13px; color: var(--text-secondary); text-align: center;">
+      Already registered? <a href="/login" style="color: var(--color-indigo); font-weight: 600;">Sign in</a>
+    </p>
+    {% endif %}
+  </main>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

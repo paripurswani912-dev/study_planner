@@ -1,0 +1,120 @@
+{% extends "base_app.html" %}
+
+{% block content %}
+<main class="dashboard-content">
+  <!-- Four Pastel Summary Cards -->
+  <section class="summary-grid" aria-label="Study summary">
+    <article class="summary-card accent-blue">
+      <div class="summary-label">Today's Study</div>
+      <div class="summary-value mono">0.0h / 4.0h</div>
+      <div class="summary-meta">Planned vs. logged focus time (Phase 4–5)</div>
+    </article>
+
+    <article class="summary-card accent-blush">
+      <div class="summary-label">Pending Tasks</div>
+      <div class="summary-value mono">0 Pending</div>
+      <div class="summary-meta"><span class="pill pill-blush">0 Overdue</span> Unscheduled backlog</div>
+    </article>
+
+    <article class="summary-card accent-petal">
+      <div class="summary-label">Upcoming Deadlines</div>
+      <div class="summary-value">None Scheduled</div>
+      <div class="summary-meta"><span class="pill pill-petal">Exams &amp; Assignments</span></div>
+    </article>
+
+    <article class="summary-card accent-brown">
+      <div class="summary-label">Due Revisions</div>
+      <div class="summary-value mono">0 Due</div>
+      <div class="summary-meta">User-controlled revision queue</div>
+    </article>
+  </section>
+
+  <!-- Two Core Charts -->
+  <section class="charts-grid" aria-label="Study charts">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Weekly Planned vs. Actual Study Hours</h2>
+          <div class="card-subtitle">Powder Blue: Planned • Twilight Indigo: Actual</div>
+        </div>
+        <span class="pill pill-neutral">Chart.js in Phase 5</span>
+      </div>
+      <div class="chart-placeholder">
+        <div class="bar-preview" aria-hidden="true">
+          <div class="bar-pair"><span class="bar-planned" style="height: 55%"></span><span class="bar-actual" style="height: 45%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 70%"></span><span class="bar-actual" style="height: 68%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 60%"></span><span class="bar-actual" style="height: 40%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 85%"></span><span class="bar-actual" style="height: 80%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 75%"></span><span class="bar-actual" style="height: 60%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 90%"></span><span class="bar-actual" style="height: 74%"></span></div>
+          <div class="bar-pair"><span class="bar-planned" style="height: 65%"></span><span class="bar-actual" style="height: 50%"></span></div>
+        </div>
+        <span>Live planned-vs-actual bars activate once time blocks &amp; study sessions are implemented.</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Study-Time Distribution</h2>
+          <div class="card-subtitle">Across GATE, College, AI Learning &amp; Internship Prep</div>
+        </div>
+        <span class="pill pill-neutral">Donut Chart</span>
+      </div>
+      <div class="chart-placeholder">
+        <div class="donut-swatch-row">
+          <span class="swatch"><span class="swatch-dot" style="background:#3A405A"></span>GATE</span>
+          <span class="swatch"><span class="swatch-dot" style="background:#AEC5EB"></span>College</span>
+          <span class="swatch"><span class="swatch-dot" style="background:#E9AFA3"></span>AI Learning</span>
+          <span class="swatch"><span class="swatch-dot" style="background:#F9DEC9; border:1px solid #685044"></span>Internship Prep</span>
+        </div>
+        <span>Track hours distribution populates from Study Tracker records.</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- Study-Related Information Panels -->
+  <section class="info-grid" aria-label="Daily study panels">
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title">Today's Schedule</h2>
+        <a href="/planner" class="card-subtitle">Open Planner →</a>
+      </div>
+      <div class="schedule-row">
+        <span>GATE Mathematics (Daily Anchor)</span>
+        <span class="pill pill-blue">Anchor</span>
+      </div>
+      <div class="schedule-row">
+        <span>Flexible Study Window</span>
+        <span class="pill pill-petal">Phase 3</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title">Pending &amp; Overdue Tasks</h2>
+        <a href="/tasks" class="card-subtitle">View Backlog →</a>
+      </div>
+      <div class="task-row">
+        <span>Unscheduled pending tasks appear here separately from time blocks.</span>
+        <span class="pill pill-neutral">Phase 3</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title">Quick Study Timer &amp; Deadlines</h2>
+        <a href="/timer" class="card-subtitle">Open Tracker →</a>
+      </div>
+      <div class="task-row">
+        <span class="mono" style="font-size: 20px; font-weight: 600; color: var(--color-indigo);">00:00:00</span>
+        <a href="/timer" class="btn btn-primary btn-sm">Start Focus</a>
+      </div>
+      <div class="task-row">
+        <span>Upcoming exams &amp; assessments</span>
+        <span class="pill pill-blush">Phase 2</span>
+      </div>
+    </article>
+  </section>
+</main>
+{% endblock %}

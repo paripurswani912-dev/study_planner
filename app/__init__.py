@@ -8,9 +8,11 @@ from typing import Any
 from dotenv import load_dotenv
 from flask import Flask
 
+import app.models  # noqa: F401 - Ensure SQLAlchemy models are registered for Alembic.
 from app.api import api_v1_bp
 from app.config import CONFIG_MAP, BaseConfig
-from app.extensions import db, migrate
+from app.extensions import db, limiter, migrate
+from app.web import web_bp
 
 
 def create_app(
@@ -41,6 +43,28 @@ def create_app(
 
     db.init_app(app)
     migrate.init_app(app, db)
+    limiter.init_app(app)
 
     app.register_blueprint(api_v1_bp)
+    app.register_blueprint(web_bp)
+
+    @app.after_request
+    def apply_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "font-src 'self' data:; "
+            "connect-src 'self'; "
+            "frame-ancestors 'self';",
+        )
+        return response
+
     return app
